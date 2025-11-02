@@ -8,6 +8,7 @@ export default function CartButton({ cart, setShowPurchase }) {
         <div style={{ position: "relative", display: "inline-block" }}
             onMouseEnter={() => setShowBuyButton(true)}
             onMouseLeave={() => setShowBuyButton(false)}>
+            <div>{cart.length}</div>
             <span style={{ fontSize: "24px", cursor: "pointer" }}>🛒</span>
             {showBuyButton && cart.length > 0 && (
                 <button
