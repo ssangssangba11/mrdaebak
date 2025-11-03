@@ -1,7 +1,7 @@
 import MenuOption from "./Customer/MenuOption"
-import OrderPage from "./Customer/OrderPage"
+import OrderAct from "./Customer/OrderAct"
 import React, { useState } from "react";
-import ChefTask from "../pages/Chef/ChefTask";
+import ChefAct from "../pages/Chef/ChefAct";
 import DeliveryTask from "../pages/Delivery/DeliveryTask";
 
 export default function Home() {
@@ -32,8 +32,8 @@ export default function Home() {
       </header>
 
       {/* 4. userType이 'customer'일 때만 MenuOption 컴포넌트가 렌더링됩니다. */}
-      {userType === 'customer' && <MenuOption />}
-      {userType === 'chef' && <ChefTask />}
+      {userType === 'customer' && <OrderAct />}
+      {userType === 'chef' && <ChefAct />}
       {userType === 'deliver' && <DeliveryTask />}
       {/* 참고: userType에 따라 다른 컴포넌트를 보여줄 수도 있습니다.
         예를 들어, OrderPage를 customer일 때만 보여주려면:

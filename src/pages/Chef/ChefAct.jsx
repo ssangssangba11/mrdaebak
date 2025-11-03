@@ -33,7 +33,7 @@ const mockDrivers = [
 /**
  * 셰프용 주문 관리 페이지 컴포넌트
  */
-export default function ChefTask() {
+export default function ChefAct() {
   const [orders, setOrders] = useState(mockOrders);
   const [drivers, setDrivers] = useState(mockDrivers);
   const [showModal, setShowModal] = useState(false);

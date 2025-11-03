@@ -1,3 +1,30 @@
+채택 db 1
+
+CREATE TABLE Items (
+    item_id VARCHAR(50) PRIMARY KEY, -- 'steak'
+    name VARCHAR(100) NOT NULL,     -- '스테이크'
+    unit_price NUMERIC(10, 2) NOT NULL -- 45000 (아이템 1개당 단가. 추가 시 이 가격이 적용됩니다)
+);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 -- 1. 제품 (Products) 테이블
 -- 'dnnr_valentine', 'srv_simple' 등 모든 메뉴와 서비스의 정의를 저장합니다.
 -- 이것이 '메뉴판'의 최상위 항목입니다.
