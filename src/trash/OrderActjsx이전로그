@@ -1,0 +1,2873 @@
+
+// import React, { useState, useMemo } from "react";
+// import { useNavigate } from "react-router-dom";
+
+// // ================================================================
+// // 1. MenuAndServe.js (동일 - 생략)
+// // ================================================================
+// // ... (MenuAndServe 클래스 및 데이터는 동일) ...
+// const _menuDataCatalog = {
+//   dnnr_valentine: {
+//     name: "발렌타인 디너",
+//     type: "menu",
+//     price: 100000,
+//     img: "https://placehold.co/200x150/f8c0c8/633e44?text=Valentine",
+//     items: [
+//       { id: "dnn_plate_ht", name: "접시(하트, 큐피드)", defaultQuantity: 1, price: 4500 },
+//       { id: "dnn_napkin", name: "냅킨", defaultQuantity: 1, price: 500 },
+//       { id: "dnn_wine_bottle", name: "와인 한 병", defaultQuantity: 1, price: 50000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 1, price: 45000 },
+//     ],
+//   },
+//   dnnr_french: {
+//     name: "프렌치 디너",
+//     type: "menu",
+//     price: 77000,
+//     img: "https://placehold.co/200x150/c0d8f8/3e4a63?text=French",
+//     items: [
+//       { id: "dnn_coffee_cup", name: "커피 한 잔", defaultQuantity: 1, price: 5000 },
+//       { id: "dnn_wine_glass", name: "와인 한 잔", defaultQuantity: 1, price: 12000 },
+//       { id: "dnn_salad", name: "샐러드", defaultQuantity: 1, price: 15000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 1, price: 45000 },
+//     ],
+//   },
+//   dnnr_english: {
+//     name: "잉글리시 디너",
+//     type: "menu",
+//     price: 60000,
+//     img: "https://placehold.co/200x150/f8eec0/635e3e?text=English",
+//     items: [
+//       { id: "dnn_scrambled_eggs", name: "에그스크램블", defaultQuantity: 1, price: 8000 },
+//       { id: "dnn_bacon", name: "베이컨", defaultQuantity: 1, price: 4000 },
+//       { id: "dnn_bread", name: "빵", defaultQuantity: 1, price: 3000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 1, price: 45000 },
+//     ],
+//   },
+//   dnnr_feast: {
+//     name: "피스트 디너 (2인 고정)",
+//     type: "menu",
+//     price: 234000,
+//     img: "https://placehold.co/200x150/f8dcc0/634c3e?text=Feast",
+//     items: [
+//       { id: "dnn_champagne", name: "샴페인 한 병", defaultQuantity: 1, price: 70000 },
+//       { id: "dnn_baguette", name: "바게트빵", defaultQuantity: 4, price: 3000 },
+//       { id: "dnn_coffee_pot", name: "커피 1포트", defaultQuantity: 1, price: 12000 },
+//       { id: "dnn_wine_bottle", name: "와인 한 병", defaultQuantity: 1, price: 50000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 2, price: 45000 },
+//     ],
+//   },
+//   srv_simple: {
+//     name: "Simple",
+//     exam: "기본 접시 등이 플라스틱으로 제공됩니다.",
+//     type: "service",
+//     price: 1000,
+//     items: [
+//       { id: "svc_plastic_plate", name: "플라스틱 접시", defaultQuantity: 1, price: 100 },
+//       { id: "svc_plastic_cup", name: "플라스틱 컵", defaultQuantity: 1, price: 100 },
+//       { id: "svc_paper_napkin", name: "종이 냅킨", defaultQuantity: 1, price: 100 },
+//       { id: "svc_plastic_tray", name: "플라스틱 쟁반", defaultQuantity: 1, price: 200 },
+//       { id: "svc_plastic_wine_glass", name: "(와인O)플라스틱 잔", defaultQuantity: 1, price: 500 },
+//     ],
+//   },
+//   srv_grand: {
+//     name: "Grand",
+//     exam: "기본 접시 등이 도자기류 등으로 제공됩니다.",
+//     type: "service",
+//     price: 16500,
+//     items: [
+//       { id: "svc_ceramic_plate", name: "도자기 접시", defaultQuantity: 1, price: 5000 },
+//       { id: "svc_ceramic_cup", name: "도자기 컵", defaultQuantity: 1, price: 5000 },
+//       { id: "svc_cotton_napkin", name: "흰면 냅킨", defaultQuantity: 1, price: 1000 },
+//       { id: "svc_wood_tray", name: "나무쟁반", defaultQuantity: 1, price: 5000 },
+//       { id: "svc_plastic_wine_glass", name: "(와인O)플라스틱 잔", defaultQuantity: 1, price: 500 },
+//     ],
+//   },
+//   srv_deluxe: {
+//     name: "Deluxe",
+//     exam: "고급진 구성으로 포장됩니다.",
+//     type: "service",
+//     price: 58000,
+//     items: [
+//       { id: "svc_vase_flowers", name: "작은 꽃병(꽃들포함)", defaultQuantity: 1, price: 25000 },
+//       { id: "svc_ceramic_plate", name: "도자기 접시", defaultQuantity: 1, price: 5000 },
+//       { id: "svc_ceramic_cup", name: "도자기 컵", defaultQuantity: 1, price: 5000 },
+//       { id: "svc_linen_napkin", name: "린넨 냅킨", defaultQuantity: 1, price: 3000 },
+//       { id: "svc_wood_tray", name: "나무쟁반", defaultQuantity: 1, price: 5000 },
+//       { id: "svc_glass_wine_glass", name: "(와인O)유리잔", defaultQuantity: 1, price: 15000 },
+//     ],
+//   },
+// };
+
+// class MenuAndServe {
+//   #data = _menuDataCatalog;
+//   get(id) {
+//     if (!this.#data[id]) return null;
+//     return JSON.parse(JSON.stringify(this.#data[id]));
+//   }
+//   getMenus() {
+//     return Object.entries(this.#data)
+//       .filter(([_, d]) => d.type === "menu")
+//       .map(([id, d]) => ({ id, ...d }));
+//   }
+//   getServices() {
+//     return Object.entries(this.#data)
+//       .filter(([_, d]) => d.type === "service")
+//       .map(([id, d]) => ({ id, ...d }));
+//   }
+// }
+// const menuAndServeInstance = new MenuAndServe();
+
+// export default function OrderPage() {
+//   const navigate = useNavigate();
+//   const [selectedMenu, setSelectedMenu] = useState(null);
+//   const [options, setOptions] = useState({});
+//   const [servingStyleId, setServingStyleId] = useState("");
+//   const [cart, setCart] = useState([]);
+//   const [showPurchase, setShowPurchase] = useState(false);
+//   const [editingIndex, setEditingIndex] = useState(null); // ✅ 수정 중인 아이템 인덱스
+
+//   const menuSets = menuAndServeInstance.getMenus();
+//   const servingStyles = menuAndServeInstance.getServices();
+
+//   const itemPriceLookup = useMemo(() => {
+//     const lookup = {};
+//     Object.values(_menuDataCatalog).forEach((set) => {
+//       set.items.forEach((item) => {
+//         if (!lookup[item.id]) {
+//           lookup[item.id] = { name: item.name, price: item.price };
+//         }
+//       });
+//     });
+//     return lookup;
+//   }, []);
+
+//   // ✅ [수정] 모달을 닫고 모든 관련 상태를 초기화하는 함수
+//   const closeModal = () => {
+//     setSelectedMenu(null);
+//     setOptions({});
+//     setServingStyleId("");
+//     setEditingIndex(null);
+//   };
+
+//   const selectMenu = (menu) => {
+//     let filteredItems = menu.items;
+//     if (menu.id === "dnnr_french") {
+//       filteredItems = menu.items.filter((it) => !it.name.includes("와인"));
+//     }
+
+//     const optionMap = {};
+//     menu.items.forEach((it) => {
+//       optionMap[it.id] = menu.id === "dnnr_french" && it.name.includes("와인") ? 0 : it.defaultQuantity;
+//     });
+
+//     setSelectedMenu({ ...menu, items: filteredItems });
+//     setOptions(optionMap);
+//     setServingStyleId(""); // ✅ 새 메뉴 선택 시 서빙 스타일 초기화
+//     setEditingIndex(null); // ✅ '추가' 모드임을 명시
+//   };
+
+//   const handleOptionChange = (id, delta) => {
+//     setOptions((prev) => {
+//       const newVal = Math.max(0, (prev[id] || 0) + delta);
+//       return { ...prev, [id]: newVal };
+//     });
+//   };
+
+//   const handleServingSelect = (style) => {
+//     setServingStyleId(style.id);
+//   };
+
+//   // ✅ [수정] '추가' 및 '수정' 로직 통합
+//   const addToCart = () => {
+//     if (!selectedMenu || !servingStyleId) return alert("메뉴와 서빙 스타일을 선택해주세요.");
+
+//     const cartItem = {
+//       menuId: selectedMenu.id,
+//       servingStyleId: servingStyleId,
+//       options: options,
+//     };
+
+//     if (editingIndex !== null) {
+//       // '수정' 모드일 때
+//       setCart((prevCart) =>
+//         prevCart.map((item, idx) => (idx === editingIndex ? cartItem : item))
+//       );
+//     } else {
+//       // '추가' 모드일 때
+//       setCart([...cart, cartItem]);
+//     }
+
+//     closeModal(); // ✅ 모달 닫기 및 상태 초기화
+//   };
+
+//   // ✅ [신규] 장바구니에서 아이템 삭제
+//   const handleDeleteFromCart = (indexToDelete) => {
+//     if (window.confirm("이 세트를 삭제하시겠습니까?")) {
+//       setCart((prevCart) => prevCart.filter((_, idx) => idx !== indexToDelete));
+//     }
+//   };
+
+//   // ✅ [신규] 장바구니에서 아이템 수정
+//   // ✅ [신규] 장바구니에서 아이템 수정
+//   // ✅ [수정] console.log 추가
+//   const handleEditItem = (indexToEdit) => {
+//     console.log(`--- [수정 시작] (index: ${indexToEdit}) ---`);
+
+//     const itemToEdit = cart[indexToEdit];
+//     if (!itemToEdit) {
+//       console.error("수정할 아이템을 찾을 수 없습니다.");
+//       return;
+//     }
+//     console.log("1. 장바구니에서 가져온 데이터 (itemToEdit):", itemToEdit);
+
+//     // 1. 원본 메뉴 데이터 가져오기
+//     const menuData = menuAndServeInstance.get(itemToEdit.menuId);
+//     console.log("2. DB에서 가져온 원본 메뉴 (menuData):", menuData);
+//     console.log("   > 원본 items:", menuData.items.map(it => it.name));
+
+//     // 2. '프렌치 디너' 예외 처리를 다시 적용하여 모달에 표시할 아이템 필터링
+//     let filteredItems = menuData.items;
+    
+//     if (menuData.id === "dnnr_french") {
+//       console.log("3. '프렌치 디너' (dnnr_french) 확인됨. 와인 필터링 실행.");
+//       filteredItems = menuData.items.filter((it) => !it.name.includes("와인"));
+//     } else {
+//       console.log("3. '프렌치 디너' 아님. 필터링 건너뜀.");
+//     }
+//     console.log("4. 필터링 완료된 items:", filteredItems.map(it => it.name));
+
+//     // 원본 menuData 대신 필터링된 items를 포함하는 새 객체(menuDataForModal) 생성
+//     const menuDataForModal = { ...menuData, items: filteredItems };
+
+//     // 3. 모달 상태 설정
+//     console.log("5. 모달에 설정할 최종 데이터 (menuDataForModal):", menuDataForModal);
+//     setSelectedMenu(menuDataForModal); 
+    
+//     console.log("6. 모달에 설정할 옵션 (options):", itemToEdit.options);
+//     setOptions(itemToEdit.options);
+    
+//     setServingStyleId(itemToEdit.servingStyleId);
+//     setEditingIndex(indexToEdit);
+
+//     // 4. 장바구니 끄고 모달 켜기
+//     setShowPurchase(false);
+//     console.log("--- [수정 모달 열기] ---");
+//   };
+//   // const handleEditItem = (indexToEdit) => {
+//   //   const itemToEdit = cart[indexToEdit];
+//   //   if (!itemToEdit) return;
+
+//   //   // 1. 원본 메뉴 데이터 가져오기
+//   //   const menuData = menuAndServeInstance.get(itemToEdit.menuId);
+
+//   //   // 2. '프렌치 디너' 예외 처리를 다시 적용하여 모달에 표시할 아이템 필터링
+//   //   let filteredItems = menuData.items;
+//   //   if (menuData.id === "dnnr_french") {
+//   //     filteredItems = menuData.items.filter((it) => !it.name.includes("와인"));
+//   //   }
+//   //   const menuDataForModal = { ...menuData, items: filteredItems };
+
+//   //   // 3. 모달 상태 설정
+//   //   setSelectedMenu(menuDataForModal);
+//   //   setOptions(itemToEdit.options);
+//   //   setServingStyleId(itemToEdit.servingStyleId);
+//   //   setEditingIndex(indexToEdit);
+
+//   //   // 4. 장바구니 끄고 모달 켜기
+//   //   setShowPurchase(false);
+//   // };
+
+//   // ================================================================
+//   // ✅ [수정] PurchasePage (수정/삭제 버튼 추가)
+//   // ================================================================
+//   const PurchasePage = () => {
+//     let grandTotal = 0;
+
+//     return (
+//       <div style={{ padding: "20px" }}>
+//         <button onClick={() => setShowPurchase(false)}>뒤로가기</button>
+//         <h2>구매 페이지 (장바구니)</h2>
+//         <ul style={{ listStyle: "none", padding: 0 }}>
+//           {cart.map((item, idx) => {
+//             const menuData = menuAndServeInstance.get(item.menuId);
+//             const serviceData = menuAndServeInstance.get(item.servingStyleId);
+
+//             if (!menuData || !serviceData) return <li key={idx}>잘못된 상품입니다.</li>;
+
+//             let setTotalPrice = 0;
+
+//             const menuItemsList = Object.entries(item.options).map(([id, qty]) => {
+//               if (qty === 0) return null;
+//               const itemInfo = itemPriceLookup[id] || { name: id, price: 0 };
+//               const itemTotal = itemInfo.price * qty;
+//               setTotalPrice += itemTotal;
+//               return (
+//                 <li key={id}>
+//                   {itemInfo.name}: {itemInfo.price.toLocaleString()}원 x {qty} ={" "}
+//                   {itemTotal.toLocaleString()}원
+//                 </li>
+//               );
+//             });
+
+//             const isFrenchDinner = menuData.id === "dnnr_french";
+//             const serviceItemsList = serviceData.items.map((serviceItem) => {
+//               const isWineGlass = ["svc_plastic_wine_glass", "svc_glass_wine_glass"].includes(
+//                 serviceItem.id
+//               );
+//               const qty = isFrenchDinner && isWineGlass ? 0 : serviceItem.defaultQuantity;
+//               if (qty === 0) return null;
+//               const itemInfo = itemPriceLookup[serviceItem.id] || { name: serviceItem.id, price: 0 };
+//               const itemTotal = itemInfo.price * qty;
+//               setTotalPrice += itemTotal;
+//               return (
+//                 <li key={serviceItem.id}>
+//                   {itemInfo.name}: {itemInfo.price.toLocaleString()}원 x {qty} ={" "}
+//                   {itemTotal.toLocaleString()}원
+//                 </li>
+//               );
+//             });
+
+//             grandTotal += setTotalPrice;
+
+//             return (
+//               <li key={idx} style={{ border: "1px solid #ccc", padding: "15px", marginBottom: "15px", borderRadius: "8px" }}>
+//                 <h3 style={{ margin: 0 }}>
+//                   {menuData.name} | {serviceData.name}
+//                 </h3>
+//                 <ul style={{ fontSize: "14px", color: "#333" }}>
+//                   {menuItemsList}
+//                   {serviceItemsList}
+//                 </ul>
+//                 <h4 style={{ textAlign: "right" }}>
+//                   세트 합계: {setTotalPrice.toLocaleString()}원
+//                 </h4>
+//                 {/* ✅ 수정/삭제 버튼 컨테이너 */}
+//                 <div style={{ textAlign: "right", marginTop: "10px", gap: "5px", display: "flex", justifyContent: "flex-end" }}>
+//                   <button onClick={() => handleEditItem(idx)} style={{ padding: "5px 10px" }}>
+//                     수정
+//                   </button>
+//                   <button onClick={() => handleDeleteFromCart(idx)} style={{ padding: "5px 10px", background: "#fee", color: "#d00", border: "1px solid #fcc" }}>
+//                     삭제
+//                   </button>
+//                 </div>
+//               </li>
+//             );
+//           })}
+//         </ul>
+//         <hr />
+//         <h2 style={{ textAlign: "right" }}>
+//           총 주문 금액: {grandTotal.toLocaleString()}원
+//         </h2>
+//         <button onClick={() => navigate("/purchase")} style={{ width: "100%", padding: "10px", fontSize: "16px" }}>
+//           구매
+//         </button>
+//       </div>
+//     );
+//   };
+
+//   if (showPurchase) return <PurchasePage />;
+
+//   return (
+//     <div style={{ padding: "20px" }}>
+//       <h1>주문 페이지</h1>
+
+//       {/* 메뉴 목록 */}
+//       <div style={{ display: "flex", gap: "20px" }}>
+//         {menuSets.map((menu) => (
+//           <button key={menu.id} onClick={() => selectMenu(menu)} style={{ padding: "20px" }}>
+//             <img src={menu.img} alt={menu.name} width="150" />
+//             <h3>{menu.name}</h3>
+//             <p>{menu.price.toLocaleString()}원</p>
+//           </button>
+//         ))}
+//       </div>
+
+//       {/* 옵션 모달 */}
+//       {selectedMenu && (
+//         <div
+//           style={{
+//             position: "fixed",
+//             top: 0,
+//             left: 0,
+//             width: "100%",
+//             height: "100%",
+//             background: "rgba(0,0,0,0.5)",
+//             display: "flex",
+//             justifyContent: "center",
+//             alignItems: "center",
+//           }}
+//           onClick={closeModal} // ✅ 모달 배경 클릭 시 닫기
+//         >
+//           <div
+//             style={{
+//               background: "#fff",
+//               padding: "20px",
+//               borderRadius: "10px",
+//               width: "600px",
+//             }}
+//             onClick={(e) => e.stopPropagation()} // ✅ 모달 내부 클릭은 닫기 방지
+//           >
+//             <h2>{selectedMenu.name}</h2>
+
+//             {/* ... (메뉴 옵션 UI - 동일) ... */}
+//             <div
+//               style={{
+//                 display: "flex",
+//                 flexWrap: "wrap",
+//                 gap: "10px",
+//                 marginBottom: "20px",
+//                 padding: "10px",
+//                 border: "1px solid #f0f0f0",
+//                 borderRadius: "5px",
+//               }}
+//             >
+//               {selectedMenu.items.map((item) => (
+//                 <div
+//                   key={item.id}
+//                   style={{
+//                     border: "1px solid #ddd",
+//                     padding: "10px",
+//                     borderRadius: "5px",
+//                     minWidth: "120px",
+//                     textAlign: "center",
+//                     flex: 1,
+//                   }}
+//                 >
+//                   <p style={{ margin: "0 0 5px 0", fontSize: "14px", fontWeight: "bold" }}>
+//                     {item.name}
+//                   </p>
+//                   <button onClick={() => handleOptionChange(item.id, -1)}>-</button>
+//                   <span style={{ margin: "0 10px" }}>{options[item.id]}</span>
+//                   <button onClick={() => handleOptionChange(item.id, 1)}>+</button>
+//                 </div>
+//               ))}
+//             </div>
+
+
+//             {/* ... (서빙 스타일 UI - 동일) ... */}
+//             <div>
+//               <h4>서빙 스타일 선택</h4>
+//               <div style={{ display: "flex", gap: "10px", justifyContent: "space-around" }}>
+//                 {servingStyles.map((style) => {
+//                   const filteredItems =
+//                     selectedMenu.id === "dnnr_french"
+//                       ? style.items.filter(
+//                           (item) =>
+//                             !["svc_plastic_wine_glass", "svc_glass_wine_glass"].includes(item.id)
+//                         )
+//                       : style.items;
+
+//                   const displayItems = filteredItems.map((item) => ({
+//                     ...item,
+//                     defaultQuantity:
+//                       selectedMenu.id === "dnnr_french" &&
+//                       ["svc_plastic_wine_glass", "svc_glass_wine_glass"].includes(item.id)
+//                         ? 0
+//                         : item.defaultQuantity,
+//                   }));
+
+//                   return (
+//                     <div
+//                       key={style.id}
+//                       style={{
+//                         marginBottom: "20px",
+//                         border: "1px solid #eee",
+//                         padding: "10px",
+//                         borderRadius: "5px",
+//                         flex: 1,
+//                         background: servingStyleId === style.id ? "#f0f8ff" : "#fff",
+//                       }}
+//                     >
+//                       <label style={{ display: "block", fontWeight: "bold", cursor: "pointer" }}>
+//                         <input
+//                           type="radio"
+//                           name="serving"
+//                           checked={servingStyleId === style.id}
+//                           onChange={() => handleServingSelect(style)}
+//                         />
+//                         {style.name} (₩{style.price})
+//                       </label>
+//                       <div style={{ marginLeft: "20px", marginTop: "5px" }}>
+//                         <div style={{ color: "#666", marginBottom: "5px", fontSize: "12px" }}>
+//                           {style.exam}
+//                         </div>
+//                         <ul style={{ listStyle: "none", padding: 0, fontSize: "12px" }}>
+//                           {displayItems.map((item) => (
+//                             <li key={item.id}>
+//                               {item.name} × {item.defaultQuantity}
+//                             </li>
+//                           ))}
+//                         </ul>
+//                       </div>
+//                     </div>
+//                   );
+//                 })}
+//               </div>
+//             </div>
+
+//             {/* ✅ [수정] 버튼 텍스트 변경 및 취소 버튼 추가 */}
+//             <button onClick={addToCart} style={{ marginTop: "20px", padding: "10px 15px", fontSize: "16px" }}>
+//               {editingIndex !== null ? "수정 완료" : "장바구니에 담기"}
+//             </button>
+//             <button onClick={closeModal} style={{ marginTop: "20px", marginLeft: "10px", padding: "10px 15px", background: "#eee" }}>
+//               취소
+//             </button>
+//           </div>
+//         </div>
+//       )}
+
+//       {/* 하단 바 */}
+//       <div
+//         style={{
+//           position: "fixed",
+//           bottom: 0,
+//           left: 0,
+//           width: "100%",
+//           background: "#eee",
+//           padding: "10px",
+//           textAlign: "center",
+//         }}
+//       >
+//         <button onClick={() => setShowPurchase(true)}>🛒 장바구니 ({cart.length})</button>
+//       </div>
+//     </div>
+//   );
+// }
+// import React, { useState, useMemo } from "react"; // ✅ useMemo 추가
+// import { useNavigate } from "react-router-dom";
+
+// // ================================================================
+// // 1. MenuAndServe.js (동일 - 생략)
+// // ================================================================
+// // ... (MenuAndServe 클래스 및 데이터는 동일) ...
+// const _menuDataCatalog = {
+//   dnnr_valentine: {
+//     name: "발렌타인 디너",
+//     type: "menu",
+//     price: 95000,
+//     img: "https://placehold.co/200x150/f8c0c8/633e44?text=Valentine",
+//     items: [
+//       { id: "dnn_plate_ht", name: "접시(하트, 큐피드)", defaultQuantity: 1, price: 0 },
+//       { id: "dnn_napkin", name: "냅킨", defaultQuantity: 1, price: 0 },
+//       { id: "dnn_wine_bottle", name: "와인 한 병", defaultQuantity: 1, price: 50000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 1, price: 45000 },
+//     ],
+//   },
+//   dnnr_french: {
+//     name: "프렌치 디너",
+//     type: "menu",
+//     price: 77000,
+//     img: "https://placehold.co/200x150/c0d8f8/3e4a63?text=French",
+//     items: [
+//       { id: "dnn_coffee_cup", name: "커피 한 잔", defaultQuantity: 1, price: 5000 },
+//       { id: "dnn_wine_glass", name: "와인 한 잔", defaultQuantity: 1, price: 12000 },
+//       { id: "dnn_salad", name: "샐러드", defaultQuantity: 1, price: 15000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 1, price: 45000 },
+//     ],
+//   },
+//   dnnr_english: {
+//     name: "잉글리시 디너",
+//     type: "menu",
+//     price: 60000,
+//     img: "https://placehold.co/200x150/f8eec0/635e3e?text=English",
+//     items: [
+//       { id: "dnn_scrambled_eggs", name: "에그스크램블", defaultQuantity: 1, price: 8000 },
+//       { id: "dnn_bacon", name: "베이컨", defaultQuantity: 1, price: 4000 },
+//       { id: "dnn_bread", name: "빵", defaultQuantity: 1, price: 3000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 1, price: 45000 },
+//     ],
+//   },
+//   dnnr_feast: {
+//     name: "피스트 디너 (2인 고정)",
+//     type: "menu",
+//     price: 234000,
+//     img: "https://placehold.co/200x150/f8dcc0/634c3e?text=Feast",
+//     items: [
+//       { id: "dnn_champagne", name: "샴페인 한 병", defaultQuantity: 1, price: 70000 },
+//       { id: "dnn_baguette", name: "바게트빵", defaultQuantity: 4, price: 3000 },
+//       { id: "dnn_coffee_pot", name: "커피 1포트", defaultQuantity: 1, price: 12000 },
+//       { id: "dnn_wine_bottle", name: "와인 한 병", defaultQuantity: 1, price: 50000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 2, price: 45000 },
+//     ],
+//   },
+//   srv_simple: {
+//     name: "Simple",
+//     exam: "기본 접시 등이 플라스틱으로 제공됩니다.",
+//     type: "service",
+//     price: 500,
+//     items: [
+//       { id: "svc_plastic_plate", name: "플라스틱 접시", defaultQuantity: 1, price: 100 },
+//       { id: "svc_plastic_cup", name: "플라스틱 컵", defaultQuantity: 1, price: 100 },
+//       { id: "svc_paper_napkin", name: "종이 냅킨", defaultQuantity: 1, price: 50 },
+//       { id: "svc_plastic_tray", name: "플라스틱 쟁반", defaultQuantity: 1, price: 200 },
+//       { id: "svc_plastic_wine_glass", name: "(와인O)플라스틱 잔", defaultQuantity: 0, price: 300 },
+//     ],
+//   },
+//   srv_grand: {
+//     name: "Grand",
+//     exam: "기본 접시 등이 도자기류 등으로 제공됩니다.",
+//     type: "service",
+//     price: 2500,
+//     items: [
+//       { id: "svc_ceramic_plate", name: "도자기 접시", defaultQuantity: 1, price: 500 },
+//       { id: "svc_ceramic_cup", name: "도자기 컵", defaultQuantity: 1, price: 300 },
+//       { id: "svc_cotton_napkin", name: "흰면 냅킨", defaultQuantity: 1, price: 400 },
+//       { id: "svc_wood_tray", name: "나무쟁반", defaultQuantity: 1, price: 1000 },
+//       { id: "svc_plastic_wine_glass", name: "(와인O)플라스틱 잔", defaultQuantity: 0, price: 300 },
+//     ],
+//   },
+//   srv_deluxe: {
+//     name: "Deluxe",
+//     exam: "고급진 구성으로 포장됩니다.",
+//     type: "service",
+//     price: 18000,
+//     items: [
+//       { id: "svc_vase_flowers", name: "작은 꽃병", defaultQuantity: 1, price: 15000 },
+//       { id: "svc_ceramic_plate", name: "도자기 접시", defaultQuantity: 1, price: 500 },
+//       { id: "svc_ceramic_cup", name: "도자기 컵", defaultQuantity: 1, price: 300 },
+//       { id: "svc_linen_napkin", name: "린넨 냅킨", defaultQuantity: 1, price: 800 },
+//       { id: "svc_wood_tray", name: "나무쟁반", defaultQuantity: 1, price: 1000 },
+//       { id: "svc_glass_wine_glass", name: "(와인O)유리잔", defaultQuantity: 0, price: 1000 },
+//     ],
+//   },
+// };
+
+// class MenuAndServe {
+//   #data = _menuDataCatalog;
+//   get(id) {
+//     if (!this.#data[id]) return null;
+//     return JSON.parse(JSON.stringify(this.#data[id]));
+//   }
+//   getMenus() {
+//     return Object.entries(this.#data)
+//       .filter(([_, d]) => d.type === "menu")
+//       .map(([id, d]) => ({ id, ...d }));
+//   }
+//   getServices() {
+//     return Object.entries(this.#data)
+//       .filter(([_, d]) => d.type === "service")
+//       .map(([id, d]) => ({ id, ...d }));
+//   }
+// }
+// const menuAndServeInstance = new MenuAndServe();
+
+// export default function OrderPage() {
+//   const navigate = useNavigate();
+//   const [selectedMenu, setSelectedMenu] = useState(null);
+//   const [options, setOptions] = useState({});
+//   const [servingStyleId, setServingStyleId] = useState(""); // ✅ ID로 상태 변경
+//   const [cart, setCart] = useState([]);
+//   const [showPurchase, setShowPurchase] = useState(false);
+
+//   const menuSets = menuAndServeInstance.getMenus();
+//   const servingStyles = menuAndServeInstance.getServices();
+
+//   // ✅ [수정] 가격 계산을 위해 모든 아이템의 (이름, 가격) 맵을 미리 만듭니다.
+//   const itemPriceLookup = useMemo(() => {
+//     const lookup = {};
+//     Object.values(_menuDataCatalog).forEach((set) => {
+//       set.items.forEach((item) => {
+//         if (!lookup[item.id]) {
+//           lookup[item.id] = { name: item.name, price: item.price };
+//         }
+//       });
+//     });
+//     return lookup;
+//   }, []);
+
+//   const selectMenu = (menu) => {
+//     let filteredItems = menu.items;
+//     if (menu.id === "dnnr_french") {
+//       filteredItems = menu.items.filter((it) => !it.name.includes("와인"));
+//     }
+
+//     const optionMap = {};
+//     menu.items.forEach((it) => {
+//       optionMap[it.id] = menu.id === "dnnr_french" && it.name.includes("와인") ? 0 : it.defaultQuantity;
+//     });
+
+//     setSelectedMenu({ ...menu, items: filteredItems });
+//     setOptions(optionMap);
+//   };
+
+//   const handleOptionChange = (id, delta) => {
+//     setOptions((prev) => {
+//       const newVal = Math.max(0, (prev[id] || 0) + delta);
+//       return { ...prev, [id]: newVal };
+//     });
+//   };
+
+//   // ✅ [수정] 서빙 스타일 'ID'를 저장
+//   const handleServingSelect = (style) => {
+//     setServingStyleId(style.id);
+//   };
+
+//   // ✅ [수정] 장바구니에 이름 대신 ID를 저장
+//   const addToCart = () => {
+//     if (!selectedMenu || !servingStyleId) return alert("메뉴와 서빙 스타일을 선택해주세요.");
+
+//     const cartItem = {
+//       menuId: selectedMenu.id,
+//       servingStyleId: servingStyleId,
+//       options: options, // 메뉴 옵션
+//     };
+//     setCart([...cart, cartItem]);
+//     setSelectedMenu(null);
+//     setOptions({});
+//     setServingStyleId(""); // ✅ ID 상태 초기화
+//   };
+
+//   // ================================================================
+//   // ✅ [핵심 수정] PurchasePage (장바구니)
+//   // ================================================================
+//   const PurchasePage = () => {
+//     let grandTotal = 0; // 카트 총합계
+
+//     return (
+//       <div style={{ padding: "20px" }}>
+//         <button onClick={() => setShowPurchase(false)}>뒤로가기</button>
+//         <h2>구매 페이지 (장바구니)</h2>
+//         <ul style={{ listStyle: "none", padding: 0 }}>
+//           {cart.map((item, idx) => {
+//             // 1. ID를 기반으로 원본 데이터 가져오기
+//             const menuData = menuAndServeInstance.get(item.menuId);
+//             const serviceData = menuAndServeInstance.get(item.servingStyleId);
+
+//             if (!menuData || !serviceData) return <li key={idx}>잘못된 상품입니다.</li>;
+
+//             let setTotalPrice = 0; // 이 세트의 총합계
+
+//             // 2. 메뉴 아이템 가격 계산
+//             const menuItemsList = Object.entries(item.options).map(([id, qty]) => {
+//               if (qty === 0) return null; // 수량이 0이면 표시 안 함
+//               const itemInfo = itemPriceLookup[id] || { name: id, price: 0 };
+//               const itemTotal = itemInfo.price * qty;
+//               setTotalPrice += itemTotal;
+//               return (
+//                 <li key={id}>
+//                   {itemInfo.name}: {itemInfo.price.toLocaleString()}원 x {qty} ={" "}
+//                   {itemTotal.toLocaleString()}원
+//                 </li>
+//               );
+//             });
+
+//             // 3. 서빙 아이템 가격 계산 (프렌치 디너 특별 규칙 적용)
+//             const isFrenchDinner = menuData.id === "dnnr_french";
+//             const serviceItemsList = serviceData.items.map((serviceItem) => {
+//               const isWineGlass = ["svc_plastic_wine_glass", "svc_glass_wine_glass"].includes(
+//                 serviceItem.id
+//               );
+              
+//               // 프렌치 디너이고 와인잔이면 수량을 0으로, 아니면 기본 수량
+//               const qty = isFrenchDinner && isWineGlass ? 0 : serviceItem.defaultQuantity;
+
+//               if (qty === 0) return null; // 수량이 0이면 표시 안 함
+              
+//               const itemInfo = itemPriceLookup[serviceItem.id] || { name: serviceItem.id, price: 0 };
+//               const itemTotal = itemInfo.price * qty;
+//               setTotalPrice += itemTotal;
+//               return (
+//                 <li key={serviceItem.id}>
+//                   {itemInfo.name}: {itemInfo.price.toLocaleString()}원 x {qty} ={" "}
+//                   {itemTotal.toLocaleString()}원
+//                 </li>
+//               );
+//             });
+
+//             // 4. 세트 총합계를 전체 총합계에 더하기
+//             grandTotal += setTotalPrice;
+
+//             return (
+//               <li key={idx} style={{ border: "1px solid #ccc", padding: "15px", marginBottom: "15px" }}>
+//                 <h3 style={{ margin: 0 }}>
+//                   {menuData.name} | {serviceData.name}
+//                 </h3>
+//                 <ul style={{ fontSize: "14px", color: "#333" }}>
+//                   {menuItemsList}
+//                   {serviceItemsList}
+//                 </ul>
+//                 <h4 style={{ textAlign: "right" }}>
+//                   세트 합계: {setTotalPrice.toLocaleString()}원
+//                 </h4>
+//               </li>
+//             );
+//           })}
+//         </ul>
+//         <hr />
+//         <h2 style={{ textAlign: "right" }}>
+//           총 주문 금액: {grandTotal.toLocaleString()}원
+//         </h2>
+//         <button onClick={() => navigate("/purchase")} style={{ width: "100%", padding: "10px" }}>
+//           구매
+//         </button>
+//       </div>
+//     );
+//   };
+
+//   if (showPurchase) return <PurchasePage />;
+
+//   return (
+//     <div style={{ padding: "20px" }}>
+//       <h1>주문 페이지</h1>
+
+//       {/* 메뉴 목록 */}
+//       {/* ... (동일) ... */}
+//       <div style={{ display: "flex", gap: "20px" }}>
+//         {menuSets.map((menu) => (
+//           <button key={menu.id} onClick={() => selectMenu(menu)} style={{ padding: "20px" }}>
+//             <img src={menu.img} alt={menu.name} width="150" />
+//             <h3>{menu.name}</h3>
+//             <p>{menu.price.toLocaleString()}원</p>
+//           </button>
+//         ))}
+//       </div>
+
+//       {/* 옵션 모달 */}
+//       {selectedMenu && (
+//         <div
+//           style={{
+//             position: "fixed",
+//             top: 0,
+//             left: 0,
+//             width: "100%",
+//             height: "100%",
+//             background: "rgba(0,0,0,0.5)",
+//             display: "flex",
+//             justifyContent: "center",
+//             alignItems: "center",
+//           }}
+//           onClick={() => setSelectedMenu(null)}
+//         >
+//           <div
+//             style={{
+//               background: "#fff",
+//               padding: "20px",
+//               borderRadius: "10px",
+//               width: "600px",
+//             }}
+//             onClick={(e) => e.stopPropagation()}
+//           >
+//             <h2>{selectedMenu.name}</h2>
+
+//             {/* 메뉴 옵션 */}
+//             <div
+//               style={{
+//                 display: "flex",
+//                 flexWrap: "wrap",
+//                 gap: "10px",
+//                 marginBottom: "20px",
+//                 padding: "10px",
+//                 border: "1px solid #f0f0f0",
+//                 borderRadius: "5px",
+//               }}
+//             >
+//               {selectedMenu.items.map((item) => (
+//                 <div
+//                   key={item.id}
+//                   style={{
+//                     border: "1px solid #ddd",
+//                     padding: "10px",
+//                     borderRadius: "5px",
+//                     minWidth: "120px",
+//                     textAlign: "center",
+//                     flex: 1,
+//                   }}
+//                 >
+//                   <p style={{ margin: "0 0 5px 0", fontSize: "14px", fontWeight: "bold" }}>
+//                     {item.name}
+//                   </p>
+//                   <button onClick={() => handleOptionChange(item.id, -1)}>-</button>
+//                   <span style={{ margin: "0 10px" }}>{options[item.id]}</span>
+//                   <button onClick={() => handleOptionChange(item.id, 1)}>+</button>
+//                 </div>
+//               ))}
+//             </div>
+
+//             {/* 서빙 스타일 */}
+//             <div>
+//               <h4>서빙 스타일 선택</h4>
+//               <div style={{ display: "flex", gap: "10px", justifyContent: "space-around" }}>
+//                 {servingStyles.map((style) => {
+//                   const filteredItems =
+//                     selectedMenu.id === "dnnr_french"
+//                       ? style.items.filter(
+//                           (item) =>
+//                             !["svc_plastic_wine_glass", "svc_glass_wine_glass"].includes(item.id)
+//                         )
+//                       : style.items;
+
+//                   const displayItems = filteredItems.map((item) => ({
+//                     ...item,
+//                     defaultQuantity:
+//                       selectedMenu.id === "dnnr_french" &&
+//                       ["svc_plastic_wine_glass", "svc_glass_wine_glass"].includes(item.id)
+//                         ? 0
+//                         : item.defaultQuantity,
+//                   }));
+
+//                   return (
+//                     <div
+//                       key={style.id} // ✅ key를 name에서 id로 변경
+//                       style={{
+//                         marginBottom: "20px",
+//                         border: "1px solid #eee",
+//                         padding: "10px",
+//                         borderRadius: "5px",
+//                         flex: 1,
+//                         background: servingStyleId === style.id ? "#f0f8ff" : "#fff", // ✅ ID로 비교
+//                       }}
+//                     >
+//                       <label style={{ display: "block", fontWeight: "bold", cursor: "pointer" }}>
+//                         <input
+//                           type="radio"
+//                           name="serving"
+//                           checked={servingStyleId === style.id} // ✅ ID로 비교
+//                           onChange={() => handleServingSelect(style)} // ✅ 핸들러 사용
+//                         />
+//                         {style.name} (₩{style.price})
+//                       </label>
+//                       <div style={{ marginLeft: "20px", marginTop: "5px" }}>
+//                         <div style={{ color: "#666", marginBottom: "5px", fontSize: "12px" }}>
+//                           {style.exam}
+//                         </div>
+//                         <ul style={{ listStyle: "none", padding: 0, fontSize: "12px" }}>
+//                           {displayItems.map((item) => (
+//                             <li key={item.id}>
+//                               {item.name} × {item.defaultQuantity}
+//                             </li>
+//                           ))}
+//                         </ul>
+//                       </div>
+//                     </div>
+//                   );
+//                 })}
+//               </div>
+//             </div>
+
+//             <button onClick={addToCart} style={{ marginTop: "20px" }}>
+//               장바구니에 담기
+//             </button>
+//           </div>
+//         </div>
+//       )}
+
+//       {/* 하단 바 */}
+//       {/* ... (동일) ... */}
+//       <div
+//         style={{
+//           position: "fixed",
+//           bottom: 0,
+//           left: 0,
+//           width: "100%",
+//           background: "#eee",
+//           padding: "10px",
+//           textAlign: "center",
+//         }}
+//       >
+//         <button onClick={() => setShowPurchase(true)}>🛒 장바구니 ({cart.length})</button>
+//       </div>
+//     </div>
+//   );
+// }
+// import React, { useState } from "react";
+// import { useNavigate } from "react-router-dom";
+
+// // ================================================================
+// // 1. MenuAndServe.js (동일 - 생략)
+// // ================================================================
+// // ... (MenuAndServe 클래스 및 데이터는 동일) ...
+// const _menuDataCatalog = {
+//   dnnr_valentine: {
+//     name: "발렌타인 디너",
+//     type: "menu",
+//     price: 95000,
+//     img: "https://placehold.co/200x150/f8c0c8/633e44?text=Valentine",
+//     items: [
+//       { id: "dnn_plate_ht", name: "접시(하트, 큐피드)", defaultQuantity: 1, price: 0 },
+//       { id: "dnn_napkin", name: "냅킨", defaultQuantity: 1, price: 0 },
+//       { id: "dnn_wine_bottle", name: "와인 한 병", defaultQuantity: 1, price: 50000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 1, price: 45000 },
+//     ],
+//   },
+//   dnnr_french: {
+//     name: "프렌치 디너",
+//     type: "menu",
+//     price: 77000,
+//     img: "https://placehold.co/200x150/c0d8f8/3e4a63?text=French",
+//     items: [
+//       { id: "dnn_coffee_cup", name: "커피 한 잔", defaultQuantity: 1, price: 5000 },
+//       { id: "dnn_wine_glass", name: "와인 한 잔", defaultQuantity: 1, price: 12000 },
+//       { id: "dnn_salad", name: "샐러드", defaultQuantity: 1, price: 15000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 1, price: 45000 },
+//     ],
+//   },
+//   dnnr_english: {
+//     name: "잉글리시 디너",
+//     type: "menu",
+//     price: 60000,
+//     img: "https://placehold.co/200x150/f8eec0/635e3e?text=English",
+//     items: [
+//       { id: "dnn_scrambled_eggs", name: "에그스크램블", defaultQuantity: 1, price: 8000 },
+//       { id: "dnn_bacon", name: "베이컨", defaultQuantity: 1, price: 4000 },
+//       { id: "dnn_bread", name: "빵", defaultQuantity: 1, price: 3000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 1, price: 45000 },
+//     ],
+//   },
+//   dnnr_feast: {
+//     name: "피스트 디너 (2인 고정)",
+//     type: "menu",
+//     price: 234000,
+//     img: "https://placehold.co/200x150/f8dcc0/634c3e?text=Feast",
+//     items: [
+//       { id: "dnn_champagne", name: "샴페인 한 병", defaultQuantity: 1, price: 70000 },
+//       { id: "dnn_baguette", name: "바게트빵", defaultQuantity: 4, price: 3000 },
+//       { id: "dnn_coffee_pot", name: "커피 1포트", defaultQuantity: 1, price: 12000 },
+//       { id: "dnn_wine_bottle", name: "와인 한 병", defaultQuantity: 1, price: 50000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 2, price: 45000 },
+//     ],
+//   },
+//   srv_simple: {
+//     name: "Simple",
+//     exam: "기본 접시 등이 플라스틱으로 제공됩니다.",
+//     type: "service",
+//     price: 1000,
+//     items: [
+//       { id: "svc_plastic_plate", name: "플라스틱 접시", defaultQuantity: 1, price: 100 },
+//       { id: "svc_plastic_cup", name: "플라스틱 컵", defaultQuantity: 1, price: 100 },
+//       { id: "svc_paper_napkin", name: "종이 냅킨", defaultQuantity: 1, price: 100 },
+//       { id: "svc_plastic_tray", name: "플라스틱 쟁반", defaultQuantity: 1, price: 200 },
+//       { id: "svc_plastic_wine_glass", name: "(와인O)플라스틱 잔", defaultQuantity: 1, price: 500 },
+//     ],
+//   },
+//   srv_grand: {
+//     name: "Grand",
+//     exam: "기본 접시 등이 도자기류 등으로 제공됩니다.",
+//     type: "service",
+//     price: 16500,
+//     items: [
+//       { id: "svc_ceramic_plate", name: "도자기 접시", defaultQuantity: 1, price: 5000 },
+//       { id: "svc_ceramic_cup", name: "도자기 컵", defaultQuantity: 1, price: 5000 },
+//       { id: "svc_cotton_napkin", name: "흰면 냅킨", defaultQuantity: 1, price: 1000 },
+//       { id: "svc_wood_tray", name: "나무쟁반", defaultQuantity: 1, price: 5000 },
+//       { id: "svc_plastic_wine_glass", name: "(와인O)플라스틱 잔", defaultQuantity: 1, price: 500 },
+//     ],
+//   },
+//   srv_deluxe: {
+//     name: "Deluxe",
+//     exam: "고급진 구성으로 포장됩니다.",
+//     type: "service",
+//     price: 58000,
+//     items: [
+//       { id: "svc_vase_flowers", name: "작은 꽃병(꽃들포함)", defaultQuantity: 1, price: 25000 },
+//       { id: "svc_ceramic_plate", name: "도자기 접시", defaultQuantity: 1, price: 5000 },
+//       { id: "svc_ceramic_cup", name: "도자기 컵", defaultQuantity: 1, price: 5000 },
+//       { id: "svc_linen_napkin", name: "린넨 냅킨", defaultQuantity: 1, price: 3000 },
+//       { id: "svc_wood_tray", name: "나무쟁반", defaultQuantity: 1, price: 5000 },
+//       { id: "svc_glass_wine_glass", name: "(와인O)유리잔", defaultQuantity: 1, price: 15000 },
+//     ],
+//   },
+// };
+
+// class MenuAndServe {
+//   #data = _menuDataCatalog;
+//   get(id) {
+//     if (!this.#data[id]) return null;
+//     return JSON.parse(JSON.stringify(this.#data[id]));
+//   }
+//   getMenus() {
+//     return Object.entries(this.#data)
+//       .filter(([_, d]) => d.type === "menu")
+//       .map(([id, d]) => ({ id, ...d }));
+//   }
+//   getServices() {
+//     return Object.entries(this.#data)
+//       .filter(([_, d]) => d.type === "service")
+//       .map(([id, d]) => ({ id, ...d }));
+//   }
+// }
+// const menuAndServeInstance = new MenuAndServe();
+
+// export default function OrderPage() {
+//   const navigate = useNavigate();
+//   const [selectedMenu, setSelectedMenu] = useState(null);
+//   const [options, setOptions] = useState({});
+//   const [servingStyle, setServingStyle] = useState("");
+//   const [cart, setCart] = useState([]);
+//   const [showPurchase, setShowPurchase] = useState(false);
+
+//   const menuSets = menuAndServeInstance.getMenus();
+//   const servingStyles = menuAndServeInstance.getServices();
+
+//   const selectMenu = (menu) => {
+//     let filteredItems = menu.items;
+//     if (menu.id === "dnnr_french") {
+//       filteredItems = menu.items.filter((it) => !it.name.includes("와인"));
+//     }
+
+//     const optionMap = {};
+//     menu.items.forEach((it) => {
+//       optionMap[it.id] = menu.id === "dnnr_french" && it.name.includes("와인") ? 0 : it.defaultQuantity;
+//     });
+
+//     setSelectedMenu({ ...menu, items: filteredItems });
+//     setOptions(optionMap);
+//   };
+
+//   const handleOptionChange = (id, delta) => {
+//     setOptions((prev) => {
+//       const newVal = Math.max(0, (prev[id] || 0) + delta);
+//       return { ...prev, [id]: newVal };
+//     });
+//   };
+
+//   const handleServingSelect = (style) => {
+//     setServingStyle(style.name);
+//   };
+
+//   const addToCart = () => {
+//     if (!selectedMenu || !servingStyle) return alert("메뉴와 서빙 스타일을 선택해주세요.");
+//     const cartItem = {
+//       menu: selectedMenu.name,
+//       servingStyle,
+//       options,
+//     };
+//     setCart([...cart, cartItem]);
+//     setSelectedMenu(null);
+//     setOptions({});
+//     setServingStyle("");
+//   };
+
+//   const PurchasePage = () => (
+//     <div style={{ padding: "20px" }}>
+//       <button onClick={() => setShowPurchase(false)}>뒤로가기</button>
+//       <h2>구매 페이지</h2>
+//       <ul>
+//         {cart.map((item, idx) => (
+//           <li key={idx}>
+//             {item.menu} | {item.servingStyle}
+//             <ul>
+//               {Object.entries(item.options).map(([k, v]) => (
+//                 <li key={k}>
+//                   {k}: {v}
+//                 </li>
+//               ))}
+//             </ul>
+//           </li>
+//         ))}
+//       </ul>
+//       <button onClick={() => navigate("/purchase")}>구매</button>
+//     </div>
+//   );
+
+//   if (showPurchase) return <PurchasePage />;
+
+//   return (
+//     <div style={{ padding: "20px" }}>
+//       <h1>주문 페이지</h1>
+
+//       {/* 메뉴 목록 */}
+//       <div style={{ display: "flex", gap: "20px" }}>
+//         {menuSets.map((menu) => (
+//           <button key={menu.id} onClick={() => selectMenu(menu)} style={{ padding: "20px" }}>
+//             <img src={menu.img} alt={menu.name} width="150" />
+//             <h3>{menu.name}</h3>
+//             <p>{menu.price.toLocaleString()}원</p>
+//           </button>
+//         ))}
+//       </div>
+
+//       {/* 옵션 모달 */}
+//       {selectedMenu && (
+//         <div
+//           style={{
+//             position: "fixed",
+//             top: 0,
+//             left: 0,
+//             width: "100%",
+//             height: "100%",
+//             background: "rgba(0,0,0,0.5)",
+//             display: "flex",
+//             justifyContent: "center",
+//             alignItems: "center",
+//           }}
+//           onClick={() => setSelectedMenu(null)}
+//         >
+//           <div
+//             style={{
+//               background: "#fff",
+//               padding: "20px",
+//               borderRadius: "10px",
+//               width: "600px", // ✅ [수정] 모달 가로 폭을 조금 늘렸습니다.
+//             }}
+//             onClick={(e) => e.stopPropagation()}
+//           >
+//             <h2>{selectedMenu.name}</h2>
+
+//             {/* ✅ [수정] 메뉴 옵션 가로 정렬을 위한 flex container */}
+//             <div
+//               style={{
+//                 display: "flex",
+//                 flexWrap: "wrap", // ✅ 아이템이 많아지면 줄바꿈
+//                 gap: "10px",
+//                 marginBottom: "20px",
+//                 padding: "10px",
+//                 border: "1px solid #f0f0f0",
+//                 borderRadius: "5px",
+//               }}
+//             >
+//               {selectedMenu.items.map((item) => (
+//                 <div
+//                   key={item.id}
+//                   style={{
+//                     border: "1px solid #ddd",
+//                     padding: "10px",
+//                     borderRadius: "5px",
+//                     minWidth: "120px", // ✅ 최소 너비 지정
+//                     textAlign: "center",
+//                     flex: 1, // ✅ 가능한 공간을 균등하게 차지
+//                   }}
+//                 >
+//                   <p style={{ margin: "0 0 5px 0", fontSize: "14px", fontWeight: "bold" }}>
+//                     {item.name}
+//                   </p>
+//                   <button onClick={() => handleOptionChange(item.id, -1)}>-</button>
+//                   <span style={{ margin: "0 10px" }}>{options[item.id]}</span>
+//                   <button onClick={() => handleOptionChange(item.id, 1)}>+</button>
+//                 </div>
+//               ))}
+//             </div>
+
+//             {/* 서빙 스타일 */}
+//             <div>
+//               <h4>서빙 스타일 선택</h4>
+//               {/* ✅ [수정] 서빙 스타일 가로 정렬을 위한 flex container */}
+//               <div style={{ display: "flex", gap: "10px", justifyContent: "space-around" }}>
+//                 {servingStyles.map((style) => {
+//                   // 프렌치 디너일 때 와인잔 항목 제외
+//                   const filteredItems =
+//                     selectedMenu.id === "dnnr_french"
+//                       ? style.items.filter(
+//                           (item) =>
+//                             !["svc_plastic_wine_glass", "svc_glass_wine_glass"].includes(item.id)
+//                         )
+//                       : style.items;
+
+//                   // defaultQuantity 수정
+//                   const displayItems = filteredItems.map((item) => ({
+//                     ...item,
+//                     defaultQuantity:
+//                       selectedMenu.id === "dnnr_french" &&
+//                       ["svc_plastic_wine_glass", "svc_glass_wine_glass"].includes(item.id)
+//                         ? 0
+//                         : item.defaultQuantity,
+//                   }));
+
+//                   return (
+//                     // ✅ [수정] flex 아이템 스타일 적용 (flex: 1)
+//                     <div
+//                       key={style.name}
+//                       style={{
+//                         marginBottom: "20px",
+//                         border: "1px solid #eee",
+//                         padding: "10px",
+//                         borderRadius: "5px",
+//                         flex: 1, // ✅ 3개 아이템이 공간을 나눠 가짐
+//                         background: servingStyle === style.name ? "#f0f8ff" : "#fff", // ✅ 선택 시 배경색 변경
+//                       }}
+//                     >
+//                       <label style={{ display: "block", fontWeight: "bold", cursor: "pointer" }}>
+//                         <input
+//                           type="radio"
+//                           name="serving"
+//                           checked={servingStyle === style.name}
+//                           onChange={() => handleServingSelect(style)}
+//                         />
+//                         {style.name} (₩{style.price})
+//                       </label>
+//                       <div style={{ marginLeft: "20px", marginTop: "5px" }}>
+//                         <div style={{ color: "#666", marginBottom: "5px", fontSize: "12px" }}>
+//                           {style.exam}
+//                         </div>
+//                         <ul style={{ listStyle: "none", padding: 0, fontSize: "12px" }}>
+//                           {displayItems.map((item) => (
+//                             <li key={item.id}>
+//                               {item.name} × {item.defaultQuantity}
+//                             </li>
+//                           ))}
+//                         </ul>
+//                       </div>
+//                     </div>
+//                   );
+//                 })}
+//               </div>
+//             </div>
+
+//             <button onClick={addToCart} style={{ marginTop: "20px" }}>
+//               장바구니에 담기
+//             </button>
+//           </div>
+//         </div>
+//       )}
+
+//       {/* 하단 바 */}
+//       <div
+//         style={{
+//           position: "fixed",
+//           bottom: 0,
+//           left: 0,
+//           width: "100%",
+//           background: "#eee",
+//           padding: "10px",
+//           textAlign: "center",
+//         }}
+//       >
+//         <button onClick={() => setShowPurchase(true)}>🛒 장바구니 ({cart.length})</button>
+//       </div>
+//     </div>
+//   );
+// }
+// import React, { useState } from "react";
+// import { useNavigate } from "react-router-dom";
+
+// // ================================================================
+// // 1. MenuAndServe.js (동일)
+// // ================================================================
+// const _menuDataCatalog = {
+//   dnnr_valentine: {
+//     name: "발렌타인 디너",
+//     type: "menu",
+//     price: 95000,
+//     img: "https://placehold.co/200x150/f8c0c8/633e44?text=Valentine",
+//     items: [
+//       { id: "dnn_plate_ht", name: "접시(하트, 큐피드)", defaultQuantity: 1, price: 0 },
+//       { id: "dnn_napkin", name: "냅킨", defaultQuantity: 1, price: 0 },
+//       { id: "dnn_wine_bottle", name: "와인 한 병", defaultQuantity: 1, price: 50000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 1, price: 45000 },
+//     ],
+//   },
+//   dnnr_french: {
+//     name: "프렌치 디너",
+//     type: "menu",
+//     price: 77000,
+//     img: "https://placehold.co/200x150/c0d8f8/3e4a63?text=French",
+//     items: [
+//       { id: "dnn_coffee_cup", name: "커피 한 잔", defaultQuantity: 1, price: 5000 },
+//       { id: "dnn_wine_glass", name: "와인 한 잔", defaultQuantity: 1, price: 12000 },
+//       { id: "dnn_salad", name: "샐러드", defaultQuantity: 1, price: 15000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 1, price: 45000 },
+//     ],
+//   },
+//   dnnr_english: {
+//     name: "잉글리시 디너",
+//     type: "menu",
+//     price: 60000,
+//     img: "https://placehold.co/200x150/f8eec0/635e3e?text=English",
+//     items: [
+//       { id: "dnn_scrambled_eggs", name: "에그스크램블", defaultQuantity: 1, price: 8000 },
+//       { id: "dnn_bacon", name: "베이컨", defaultQuantity: 1, price: 4000 },
+//       { id: "dnn_bread", name: "빵", defaultQuantity: 1, price: 3000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 1, price: 45000 },
+//     ],
+//   },
+//   dnnr_feast: {
+//     name: "피스트 디너 (2인 고정)",
+//     type: "menu",
+//     price: 234000,
+//     img: "https://placehold.co/200x150/f8dcc0/634c3e?text=Feast",
+//     items: [
+//       { id: "dnn_champagne", name: "샴페인 한 병", defaultQuantity: 1, price: 70000 },
+//       { id: "dnn_baguette", name: "바게트빵", defaultQuantity: 4, price: 3000 },
+//       { id: "dnn_coffee_pot", name: "커피 1포트", defaultQuantity: 1, price: 12000 },
+//       { id: "dnn_wine_bottle", name: "와인 한 병", defaultQuantity: 1, price: 50000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 2, price: 45000 },
+//     ],
+//   },
+//   srv_simple: {
+//     name: "Simple",
+//     exam: "기본 접시 등이 플라스틱으로 제공됩니다.",
+//     type: "service",
+//     price: 500,
+//     items: [
+//       { id: "svc_plastic_plate", name: "플라스틱 접시", defaultQuantity: 1, price: 100 },
+//       { id: "svc_plastic_cup", name: "플라스틱 컵", defaultQuantity: 1, price: 100 },
+//       { id: "svc_paper_napkin", name: "종이 냅킨", defaultQuantity: 1, price: 50 },
+//       { id: "svc_plastic_tray", name: "플라스틱 쟁반", defaultQuantity: 1, price: 200 },
+//       { id: "svc_plastic_wine_glass", name: "(와인O)플라스틱 잔", defaultQuantity: 1, price: 300 },
+//     ],
+//   },
+//   srv_grand: {
+//     name: "Grand",
+//     exam: "기본 접시 등이 도자기류 등으로 제공됩니다.",
+//     type: "service",
+//     price: 2500,
+//     items: [
+//       { id: "svc_ceramic_plate", name: "도자기 접시", defaultQuantity: 1, price: 500 },
+//       { id: "svc_ceramic_cup", name: "도자기 컵", defaultQuantity: 1, price: 300 },
+//       { id: "svc_cotton_napkin", name: "흰면 냅킨", defaultQuantity: 1, price: 400 },
+//       { id: "svc_wood_tray", name: "나무쟁반", defaultQuantity: 1, price: 1000 },
+//       { id: "svc_plastic_wine_glass", name: "(와인O)플라스틱 잔", defaultQuantity: 1, price: 300 },
+//     ],
+//   },
+//   srv_deluxe: {
+//     name: "Deluxe",
+//     exam: "고급진 구성으로 포장됩니다.",
+//     type: "service",
+//     price: 18000,
+//     items: [
+//       { id: "svc_vase_flowers", name: "작은 꽃병(꽃들포함)", defaultQuantity: 1, price: 15000 },
+//       { id: "svc_ceramic_plate", name: "도자기 접시", defaultQuantity: 1, price: 500 },
+//       { id: "svc_ceramic_cup", name: "도자기 컵", defaultQuantity: 1, price: 300 },
+//       { id: "svc_linen_napkin", name: "린넨 냅킨", defaultQuantity: 1, price: 800 },
+//       { id: "svc_wood_tray", name: "나무쟁반", defaultQuantity: 1, price: 1000 },
+//       { id: "svc_glass_wine_glass", name: "(와인O)유리잔", defaultQuantity: 1, price: 1000 },
+//     ],
+//   },
+// };
+
+// class MenuAndServe {
+//   #data = _menuDataCatalog;
+//   get(id) {
+//     if (!this.#data[id]) return null;
+//     return JSON.parse(JSON.stringify(this.#data[id]));
+//   }
+//   getMenus() {
+//     return Object.entries(this.#data)
+//       .filter(([_, d]) => d.type === "menu")
+//       .map(([id, d]) => ({ id, ...d }));
+//   }
+//   getServices() {
+//     return Object.entries(this.#data)
+//       .filter(([_, d]) => d.type === "service")
+//       .map(([id, d]) => ({ id, ...d }));
+//   }
+// }
+
+// // ================================================================
+// // 2. OrderPage.jsx (핵심 변경 포함)
+// // ================================================================
+// const menuAndServeInstance = new MenuAndServe();
+
+// export default function OrderPage() {
+//   const navigate = useNavigate();
+//   const [selectedMenu, setSelectedMenu] = useState(null);
+//   const [options, setOptions] = useState({});
+//   const [servingStyle, setServingStyle] = useState("");
+//   const [cart, setCart] = useState([]);
+//   const [showPurchase, setShowPurchase] = useState(false);
+
+//   const menuSets = menuAndServeInstance.getMenus();
+//   const servingStyles = menuAndServeInstance.getServices();
+
+//   // ✅ 메뉴 선택 시: 프렌치 디너는 와인 항목 제외 + 0 처리
+//   const selectMenu = (menu) => {
+//     let filteredItems = menu.items;
+//     if (menu.id === "dnnr_french") {
+//       filteredItems = menu.items.filter((it) => !it.name.includes("와인"));
+//     }
+
+//     const optionMap = {};
+//     menu.items.forEach((it) => {
+//       optionMap[it.id] = menu.id === "dnnr_french" && it.name.includes("와인") ? 0 : it.defaultQuantity;
+//     });
+
+//     setSelectedMenu({ ...menu, items: filteredItems });
+//     setOptions(optionMap);
+//   };
+
+//   const handleOptionChange = (id, delta) => {
+//     setOptions((prev) => {
+//       const newVal = Math.max(0, (prev[id] || 0) + delta);
+//       return { ...prev, [id]: newVal };
+//     });
+//   };
+
+//   const handleServingSelect = (style) => {
+//     setServingStyle(style.name);
+//   };
+
+//   const addToCart = () => {
+//     if (!selectedMenu || !servingStyle) return alert("메뉴와 서빙 스타일을 선택해주세요.");
+//     const cartItem = {
+//       menu: selectedMenu.name,
+//       servingStyle,
+//       options,
+//     };
+//     setCart([...cart, cartItem]);
+//     setSelectedMenu(null);
+//     setOptions({});
+//     setServingStyle("");
+//   };
+
+//   const PurchasePage = () => (
+//     <div style={{ padding: "20px" }}>
+//       <button onClick={() => setShowPurchase(false)}>뒤로가기</button>
+//       <h2>구매 페이지</h2>
+//       <ul>
+//         {cart.map((item, idx) => (
+//           <li key={idx}>
+//             {item.menu} | {item.servingStyle}
+//             <ul>
+//               {Object.entries(item.options).map(([k, v]) => (
+//                 <li key={k}>
+//                   {k}: {v}
+//                 </li>
+//               ))}
+//             </ul>
+//           </li>
+//         ))}
+//       </ul>
+//       <button onClick={() => navigate("/purchase")}>구매</button>
+//     </div>
+//   );
+
+//   if (showPurchase) return <PurchasePage />;
+
+//   return (
+//     <div style={{ padding: "20px" }}>
+//       <h1>주문 페이지</h1>
+
+//       {/* 메뉴 목록 */}
+//       <div style={{ display: "flex", gap: "20px" }}>
+//         {menuSets.map((menu) => (
+//           <button key={menu.id} onClick={() => selectMenu(menu)} style={{ padding: "20px" }}>
+//             <img src={menu.img} alt={menu.name} width="150" />
+//             <h3>{menu.name}</h3>
+//             <p>{menu.price.toLocaleString()}원</p>
+//           </button>
+//         ))}
+//       </div>
+
+//       {/* 옵션 모달 */}
+//       {selectedMenu && (
+//         <div
+//           style={{
+//             position: "fixed",
+//             top: 0,
+//             left: 0,
+//             width: "100%",
+//             height: "100%",
+//             background: "rgba(0,0,0,0.5)",
+//             display: "flex",
+//             justifyContent: "center",
+//             alignItems: "center",
+//           }}
+//           onClick={() => setSelectedMenu(null)}
+//         >
+//           <div
+//             style={{ background: "#fff", padding: "20px", borderRadius: "10px", width: "400px" }}
+//             onClick={(e) => e.stopPropagation()}
+//           >
+//             <h2>{selectedMenu.name}</h2>
+
+//             <div>
+//               {selectedMenu.items.map((item) => (
+//                 <div key={item.id} style={{ marginBottom: "10px" }}>
+//                   <p>{item.name}</p>
+//                   <button onClick={() => handleOptionChange(item.id, -1)}>-</button>
+//                   <span style={{ margin: "0 10px" }}>{options[item.id]}</span>
+//                   <button onClick={() => handleOptionChange(item.id, 1)}>+</button>
+//                 </div>
+//               ))}
+//             </div>
+
+//             {/* 서빙 스타일 */}
+//             <div>
+//               <h4>서빙 스타일 선택</h4>
+//               {servingStyles.map((style) => {
+//                 // 프렌치 디너일 때 와인잔 항목 제외
+//                 const filteredItems =
+//                   selectedMenu.id === "dnnr_french"
+//                     ? style.items.filter(
+//                         (item) =>
+//                           !["svc_plastic_wine_glass", "svc_glass_wine_glass"].includes(item.id)
+//                       )
+//                     : style.items;
+
+//                 // defaultQuantity 수정
+//                 const displayItems = filteredItems.map((item) => ({
+//                   ...item,
+//                   defaultQuantity:
+//                     selectedMenu.id === "dnnr_french" &&
+//                     ["svc_plastic_wine_glass", "svc_glass_wine_glass"].includes(item.id)
+//                       ? 0
+//                       : item.defaultQuantity,
+//                 }));
+
+//                 return (
+//                   <div key={style.name} style={{ marginBottom: "20px" }}>
+//                     <label style={{ display: "block", fontWeight: "bold" }}>
+//                       <input
+//                         type="radio"
+//                         name="serving"
+//                         checked={servingStyle === style.name}
+//                         onChange={() => handleServingSelect(style)}
+//                       />
+//                       {style.name} (₩{style.price})
+//                     </label>
+//                     <div style={{ marginLeft: "20px" }}>
+//                       <div style={{ color: "#666", marginBottom: "5px" }}>
+//                         {style.exam}
+//                       </div>
+//                       <ul style={{ listStyle: "none", padding: 0 }}>
+//                         {displayItems.map((item) => (
+//                           <li key={item.id}>
+//                             {item.name} × {item.defaultQuantity}
+//                           </li>
+//                         ))}
+//                       </ul>
+//                     </div>
+//                   </div>
+//                 );
+//               })}
+//             </div>
+
+//             <button onClick={addToCart} style={{ marginTop: "20px" }}>
+//               장바구니에 담기
+//             </button>
+//           </div>
+//         </div>
+//       )}
+
+//       {/* 하단 바 */}
+//       <div
+//         style={{
+//           position: "fixed",
+//           bottom: 0,
+//           left: 0,
+//           width: "100%",
+//           background: "#eee",
+//           padding: "10px",
+//           textAlign: "center",
+//         }}
+//       >
+//         <button onClick={() => setShowPurchase(true)}>🛒 장바구니 ({cart.length})</button>
+//       </div>
+//     </div>
+//   );
+// }
+
+
+// <div>
+//               <h4>서빙 스타일 선택</h4>
+//               {servingStyles.map((style) => (
+//                 <div
+//                   key={style.id}
+//                   style={{
+//                     marginBottom: "12px",
+//                     padding: "10px",
+//                     border: "1px solid #ddd",
+//                     borderRadius: "8px",
+//                   }}
+//                 >
+//                   <label style={{ display: "block", marginBottom: "5px" }}>
+//                     <input
+//                       type="radio"
+//                       name="serving"
+//                       checked={servingStyle === style.name}
+//                       onChange={() => handleServingSelect(style)}
+//                       style={{ marginRight: "6px" }}
+//                     />
+//                     <strong>{style.name}</strong> &nbsp;
+//                     <span style={{ color: "#666", fontSize: "0.9em" }}>
+//                       (₩{style.price.toLocaleString()})
+//                     </span>
+//                   </label>
+
+//                   {/* exam 표시 */}
+//                   {style.exam && (
+//                     <div
+//                       style={{
+//                         fontSize: "0.9em",
+//                         color: "#666",
+//                         marginLeft: "24px",
+//                         marginBottom: "6px",
+//                       }}
+//                     >
+//                       {style.exam}
+//                     </div>
+//                   )}
+
+//                   {/* items 목록 표시 */}
+//                   {Array.isArray(style.items) && style.items.length > 0 && (
+//                     <ul
+//                       style={{
+//                         fontSize: "0.85em",
+//                         color: "#444",
+//                         marginLeft: "24px",
+//                         listStyleType: "circle",
+//                       }}
+//                     >
+//                       {style.items.map((item) => (
+//                         <li key={item.id}>
+//                           {item.name}
+//                           {item.defaultQuantity > 1 && ` × ${item.defaultQuantity}`}
+//                         </li>
+//                       ))}
+//                     </ul>
+//                   )}
+//                 </div>
+//               ))}
+//             </div>
+
+// import React, { useState } from "react";
+// import { useNavigate } from "react-router-dom";
+
+// // ================================================================
+// // 1. MenuAndServe.js (동일)
+// // ================================================================
+// const _menuDataCatalog = {
+//   dnnr_valentine: {
+//     name: "발렌타인 디너",
+//     type: "menu",
+//     price: 95000,
+//     img: "https://placehold.co/200x150/f8c0c8/633e44?text=Valentine",
+//     items: [
+//       { id: "dnn_plate_ht", name: "접시(하트, 큐피드)", defaultQuantity: 1, price: 0 },
+//       { id: "dnn_napkin", name: "냅킨", defaultQuantity: 1, price: 0 },
+//       { id: "dnn_wine_bottle", name: "와인 한 병", defaultQuantity: 1, price: 50000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 1, price: 45000 },
+//     ],
+//   },
+//   dnnr_french: {
+//     name: "프렌치 디너",
+//     type: "menu",
+//     price: 77000,
+//     img: "https://placehold.co/200x150/c0d8f8/3e4a63?text=French",
+//     items: [
+//       { id: "dnn_coffee_cup", name: "커피 한 잔", defaultQuantity: 1, price: 5000 },
+//       { id: "dnn_wine_glass", name: "와인 한 잔", defaultQuantity: 1, price: 12000 },
+//       { id: "dnn_salad", name: "샐러드", defaultQuantity: 1, price: 15000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 1, price: 45000 },
+//     ],
+//   },
+//   dnnr_english: {
+//     name: "잉글리시 디너",
+//     type: "menu",
+//     price: 60000,
+//     img: "https://placehold.co/200x150/f8eec0/635e3e?text=English",
+//     items: [
+//       { id: "dnn_scrambled_eggs", name: "에그스크램블", defaultQuantity: 1, price: 8000 },
+//       { id: "dnn_bacon", name: "베이컨", defaultQuantity: 1, price: 4000 },
+//       { id: "dnn_bread", name: "빵", defaultQuantity: 1, price: 3000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 1, price: 45000 },
+//     ],
+//   },
+//   dnnr_feast: {
+//     name: "피스트 디너 (2인 고정)",
+//     type: "menu",
+//     price: 234000,
+//     img: "https://placehold.co/200x150/f8dcc0/634c3e?text=Feast",
+//     items: [
+//       { id: "dnn_champagne", name: "샴페인 한 병", defaultQuantity: 1, price: 70000 },
+//       { id: "dnn_baguette", name: "바게트빵", defaultQuantity: 4, price: 3000 },
+//       { id: "dnn_coffee_pot", name: "커피 1포트", defaultQuantity: 1, price: 12000 },
+//       { id: "dnn_wine_bottle", name: "와인 한 병", defaultQuantity: 1, price: 50000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 2, price: 45000 },
+//     ],
+//   },
+//   srv_simple: {
+//     name: "Simple", // OrderPage에서 사용하는 이름
+//     exam: "기본 접시 등이 플라스틱으로 제공됩니다.",
+//     type: "service",
+//     price: 500,
+//     items: [
+//       { id: "svc_plastic_plate", name: "플라스틱 접시", defaultQuantity: 1, price: 100 },
+//       { id: "svc_plastic_cup", name: "플라스틱 컵", defaultQuantity: 1, price: 100 },
+//       { id: "svc_paper_napkin", name: "종이 냅킨", defaultQuantity: 1, price: 50 },
+//       { id: "svc_plastic_tray", name: "플라스틱 쟁반", defaultQuantity: 1, price: 200 },
+//       { id: "svc_plastic_wine_glass", name: "(와인O)플라스틱 잔", defaultQuantity: 0, price: 300 },
+//     ],
+//   },
+//   srv_grand: {
+//     name: "Grand", // OrderPage에서 사용하는 이름
+//     exam: "기본 접시 등이 도자기류 등으로 제공됩니다.",
+//     type: "service",
+//     price: 2500,
+//     items: [
+//       { id: "svc_ceramic_plate", name: "도자기 접시", defaultQuantity: 1, price: 500 },
+//       { id: "svc_ceramic_cup", name: "도자기 컵", defaultQuantity: 1, price: 300 },
+//       { id: "svc_cotton_napkin", name: "흰면 냅킨", defaultQuantity: 1, price: 400 },
+//       { id: "svc_wood_tray", name: "나무쟁반", defaultQuantity: 1, price: 1000 },
+//       { id: "svc_plastic_wine_glass", name: "(와인O)플라스틱 잔", defaultQuantity: 0, price: 300 },
+//     ],
+//   },
+//   srv_deluxe: {
+//     name: "Deluxe", // OrderPage에서 사용하는 이름
+//     exam: "고급진 구성으로 포장됩니다.",
+//     type: "service",
+//     price: 18000,
+//     items: [
+//       { id: "svc_vase_flowers", name: "작은 꽃병(꽃들포함)", defaultQuantity: 1, price: 15000 },
+//       { id: "svc_ceramic_plate", name: "도자기 접시", defaultQuantity: 1, price: 500 },
+//       { id: "svc_ceramic_cup", name: "도자기 컵", defaultQuantity: 1, price: 300 },
+//       { id: "svc_linen_napkin", name: "린넨 냅킨", defaultQuantity: 1, price: 800 },
+//       { id: "svc_wood_tray", name: "나무쟁반", defaultQuantity: 1, price: 1000 },
+//       { id: "svc_glass_wine_glass", name: "(와인O)유리잔", defaultQuantity: 0, price: 1000 },
+//     ],
+//   },
+// };
+
+
+// class MenuAndServe {
+//   #data = _menuDataCatalog;
+
+//   get(id) {
+//     if (!this.#data[id]) return null;
+//     return JSON.parse(JSON.stringify(this.#data[id]));
+//   }
+
+//   getMenus() {
+//     return Object.entries(this.#data)
+//       .filter(([_, d]) => d.type === "menu")
+//       .map(([id, d]) => ({ id, ...d }));
+//   }
+
+//   getServices() {
+//     return Object.entries(this.#data)
+//       .filter(([_, d]) => d.type === "service")
+//       .map(([id, d]) => ({ id, ...d }));
+//   }
+// }
+
+// // ================================================================
+// // 2. OrderPage.jsx (핵심 변경)
+// // ================================================================
+// const menuAndServeInstance = new MenuAndServe();
+
+// export default function OrderPage() {
+//   const navigate = useNavigate();
+//   const [selectedMenu, setSelectedMenu] = useState(null);
+//   const [options, setOptions] = useState({});
+//   const [servingStyle, setServingStyle] = useState("");
+//   const [cart, setCart] = useState([]);
+//   const [showPurchase, setShowPurchase] = useState(false);
+
+//   const menuSets = menuAndServeInstance.getMenus();
+//   const servingStyles = menuAndServeInstance.getServices();
+
+//   // 메뉴 선택 시 (기존 handleOption 초기화 제거)
+//   const selectMenu = (menu) => {
+//     const optionMap = {};
+//     menu.items.forEach((it) => (optionMap[it.id] = it.defaultQuantity));
+//     setSelectedMenu(menu);
+//     setOptions(optionMap);
+//   };
+
+//   const handleOptionChange = (id, delta) => {
+//     setOptions((prev) => {
+//       const newVal = Math.max(0, (prev[id] || 0) + delta);
+//       return { ...prev, [id]: newVal };
+//     });
+//   };
+
+//   const handleServingSelect = (style) => {
+//     setServingStyle(style.name);
+//   };
+
+//   const addToCart = () => {
+//     if (!selectedMenu || !servingStyle) return alert("메뉴와 서빙 스타일을 선택해주세요.");
+//     const cartItem = {
+//       menu: selectedMenu.name,
+//       servingStyle,
+//       options,
+//     };
+//     setCart([...cart, cartItem]);
+//     setSelectedMenu(null);
+//     setOptions({});
+//     setServingStyle("");
+//   };
+
+//   const PurchasePage = () => (
+//     <div style={{ padding: "20px" }}>
+//       <button onClick={() => setShowPurchase(false)}>뒤로가기</button>
+//       <h2>구매 페이지</h2>
+//       <ul>
+//         {cart.map((item, idx) => (
+//           <li key={idx}>
+//             {item.menu} | {item.servingStyle}
+//             <ul>
+//               {Object.entries(item.options).map(([k, v]) => (
+//                 <li key={k}>
+//                   {k}: {v}
+//                 </li>
+//               ))}
+//             </ul>
+//           </li>
+//         ))}
+//       </ul>
+//       <button onClick={() => navigate("/purchase")}>구매</button>
+//     </div>
+//   );
+
+//   if (showPurchase) return <PurchasePage />;
+
+//   return (
+//     <div style={{ padding: "20px" }}>
+//       <h1>주문 페이지</h1>
+
+//       {/* 메뉴 목록 */}
+//       <div style={{ display: "flex", gap: "20px" }}>
+//         {menuSets.map((menu) => (
+//           <button key={menu.id} onClick={() => selectMenu(menu)} style={{ padding: "20px" }}>
+//             <img src={menu.img} alt={menu.name} width="150" />
+//             <h3>{menu.name}</h3>
+//             <p>{menu.price.toLocaleString()}원</p>
+//           </button>
+//         ))}
+//       </div>
+
+//       {/* 옵션 모달 */}
+//       {selectedMenu && (
+//         <div
+//           style={{
+//             position: "fixed",
+//             top: 0,
+//             left: 0,
+//             width: "100%",
+//             height: "100%",
+//             background: "rgba(0,0,0,0.5)",
+//             display: "flex",
+//             justifyContent: "center",
+//             alignItems: "center",
+//           }}
+//           onClick={() => setSelectedMenu(null)}
+//         >
+//           <div
+//             style={{ background: "#fff", padding: "20px", borderRadius: "10px", width: "400px" }}
+//             onClick={(e) => e.stopPropagation()}
+//           >
+//             <h2>{selectedMenu.name}</h2>
+
+//             <div>
+//               {selectedMenu.items.map((item) => (
+//                 <div key={item.id} style={{ marginBottom: "10px" }}>
+//                   <p>{item.name}</p>
+//                   <button onClick={() => handleOptionChange(item.id, -1)}>-</button>
+//                   <span style={{ margin: "0 10px" }}>{options[item.id]}</span>
+//                   <button onClick={() => handleOptionChange(item.id, 1)}>+</button>
+//                 </div>
+//               ))}
+//             </div>
+
+//             {/* 서빙 스타일 */}
+//             <div>
+//               <h4>서빙 스타일 선택</h4>
+//               {servingStyles.map((style) => (
+//                 <div
+//                   key={style.id}
+//                   style={{
+//                     marginBottom: "12px",
+//                     padding: "10px",
+//                     border: "1px solid #ddd",
+//                     borderRadius: "8px",
+//                   }}
+//                 >
+//                   <label style={{ display: "block", marginBottom: "5px" }}>
+//                     <input
+//                       type="radio"
+//                       name="serving"
+//                       checked={servingStyle === style.name}
+//                       onChange={() => handleServingSelect(style)}
+//                       style={{ marginRight: "6px" }}
+//                     />
+//                     <strong>{style.name}</strong> &nbsp;
+//                     <span style={{ color: "#666", fontSize: "0.9em" }}>
+//                       (₩{style.price.toLocaleString()})
+//                     </span>
+//                   </label>
+
+//                   {/* ✅ exam 표시 */}
+//                   {style.exam && (
+//                     <div
+//                       style={{
+//                         fontSize: "0.9em",
+//                         color: "#666",
+//                         marginLeft: "24px",
+//                         marginBottom: "6px",
+//                       }}
+//                     >
+//                       {style.exam}
+//                     </div>
+//                   )}
+
+//                   {/* ✅ items 목록 표시 */}
+//                   {Array.isArray(style.items) && style.items.length > 0 && (
+//                     <ul
+//                       style={{
+//                         fontSize: "0.85em",
+//                         color: "#444",
+//                         marginLeft: "24px",
+//                         listStyleType: "circle",
+//                       }}
+//                     >
+//                       {style.items.map((item) => (
+//                         <li key={item.id}>
+//                           {item.name}
+//                           {item.defaultQuantity > 1 && ` × ${item.defaultQuantity}`}
+//                         </li>
+//                       ))}
+//                     </ul>
+//                   )}
+//                 </div>
+//               ))}
+//             </div>
+//             <button onClick={addToCart} style={{ marginTop: "20px" }}>
+//               장바구니에 담기
+//             </button>
+//           </div>
+//         </div>
+//       )}
+
+//       {/* 하단 바 */}
+//       <div
+//         style={{
+//           position: "fixed",
+//           bottom: 0,
+//           left: 0,
+//           width: "100%",
+//           background: "#eee",
+//           padding: "10px",
+//           textAlign: "center",
+//         }}
+//       >
+//         <button onClick={() => setShowPurchase(true)}>🛒 장바구니 ({cart.length})</button>
+//       </div>
+//     </div>
+//   );
+// }
+
+  //  <div>
+  //             <h4>서빙 스타일 선택</h4>
+  //             {servingStyles.map((style) => (
+  //               <label key={style.id} style={{ marginRight: "10px" }}>
+  //                 <input
+  //                   type="radio"
+  //                   name="serving"
+  //                   checked={servingStyle === style.name}
+  //                   onChange={() => handleServingSelect(style)}
+  //                 />
+  //                 {style.name}
+  //               </label>
+  //             ))}
+  //           </div>
+
+// import React, { useState } from "react";
+// import { useNavigate } from "react-router-dom";
+
+// // =================================================================
+// // 1. MenuAndServe.js의 내용 (Class)
+// // =================================================================
+// /**
+//  * (비공개) 원본 메뉴 및 서비스 데이터 카탈로그
+//  */
+// const _menuDataCatalog = {
+//   dnnr_valentine: {
+//     name: "발렌타인 디너",
+//     type: "menu",
+//     price: 95000,
+//     img: "https://placehold.co/200x150/f8c0c8/633e44?text=Valentine",
+//     items: [
+//       { id: "dnn_plate_ht", name: "접시(하트, 큐피드)", defaultQuantity: 1, price: 0 },
+//       { id: "dnn_napkin", name: "냅킨", defaultQuantity: 1, price: 0 },
+//       { id: "dnn_wine_bottle", name: "와인 한 병", defaultQuantity: 1, price: 50000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 1, price: 45000 },
+//     ],
+//   },
+//   dnnr_french: {
+//     name: "프렌치 디너",
+//     type: "menu",
+//     price: 77000,
+//     img: "https://placehold.co/200x150/c0d8f8/3e4a63?text=French",
+//     items: [
+//       { id: "dnn_coffee_cup", name: "커피 한 잔", defaultQuantity: 1, price: 5000 },
+//       { id: "dnn_wine_glass", name: "와인 한 잔", defaultQuantity: 1, price: 12000 },
+//       { id: "dnn_salad", name: "샐러드", defaultQuantity: 1, price: 15000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 1, price: 45000 },
+//     ],
+//   },
+//   dnnr_english: {
+//     name: "잉글리시 디너",
+//     type: "menu",
+//     price: 60000,
+//     img: "https://placehold.co/200x150/f8eec0/635e3e?text=English",
+//     items: [
+//       { id: "dnn_scrambled_eggs", name: "에그스크램블", defaultQuantity: 1, price: 8000 },
+//       { id: "dnn_bacon", name: "베이컨", defaultQuantity: 1, price: 4000 },
+//       { id: "dnn_bread", name: "빵", defaultQuantity: 1, price: 3000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 1, price: 45000 },
+//     ],
+//   },
+//   dnnr_feast: {
+//     name: "피스트 디너 (2인 고정)",
+//     type: "menu",
+//     price: 234000,
+//     img: "https://placehold.co/200x150/f8dcc0/634c3e?text=Feast",
+//     items: [
+//       { id: "dnn_champagne", name: "샴페인 한 병", defaultQuantity: 1, price: 70000 },
+//       { id: "dnn_baguette", name: "바게트빵", defaultQuantity: 4, price: 3000 },
+//       { id: "dnn_coffee_pot", name: "커피 1포트", defaultQuantity: 1, price: 12000 },
+//       { id: "dnn_wine_bottle", name: "와인 한 병", defaultQuantity: 1, price: 50000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 2, price: 45000 },
+//     ],
+//   },
+//   srv_simple: {
+//     name: "Dine-in", // OrderPage에서 사용하는 이름
+//     type: "service",
+//     price: 500,
+//     items: [
+//       { id: "svc_plastic_plate", name: "플라스틱 접시", defaultQuantity: 1, price: 100 },
+//       { id: "svc_plastic_cup", name: "플라스틱 컵", defaultQuantity: 1, price: 100 },
+//       { id: "svc_paper_napkin", name: "종이 냅킨", defaultQuantity: 1, price: 50 },
+//       { id: "svc_plastic_tray", name: "플라스틱 쟁반", defaultQuantity: 1, price: 200 },
+//       { id: "svc_plastic_wine_glass", name: "(if와인) 플라스틱 잔", defaultQuantity: 0, price: 300 },
+//     ],
+//   },
+//   srv_grand: {
+//     name: "Take-out", // OrderPage에서 사용하는 이름
+//     type: "service",
+//     price: 2500,
+//     items: [
+//       { id: "svc_ceramic_plate", name: "도자기 접시", defaultQuantity: 1, price: 500 },
+//       { id: "svc_ceramic_cup", name: "도자기 컵", defaultQuantity: 1, price: 300 },
+//       { id: "svc_cotton_napkin", name: "흰면 냅킨", defaultQuantity: 1, price: 400 },
+//       { id: "svc_wood_tray", name: "나무쟁반", defaultQuantity: 1, price: 1000 },
+//       { id: "svc_plastic_wine_glass", name: "(if와인) 플라스틱 잔", defaultQuantity: 0, price: 300 },
+//     ],
+//   },
+//   srv_deluxe: {
+//     name: "Delivery", // OrderPage에서 사용하는 이름
+//     type: "service",
+//     price: 18000,
+//     items: [
+//       { id: "svc_vase_flowers", name: "작은 꽃병(꽃들포함)", defaultQuantity: 1, price: 15000 },
+//       { id: "svc_ceramic_plate", name: "도자기 접시", defaultQuantity: 1, price: 500 },
+//       { id: "svc_ceramic_cup", name: "도자기 컵", defaultQuantity: 1, price: 300 },
+//       { id: "svc_linen_napkin", name: "린넨 냅킨", defaultQuantity: 1, price: 800 },
+//       { id: "svc_wood_tray", name: "나무쟁반", defaultQuantity: 1, price: 1000 },
+//       { id: "svc_glass_wine_glass", name: "(if와인) 유리잔", defaultQuantity: 0, price: 1000 },
+//     ],
+//   },
+// };
+
+// class MenuAndServe {
+//   #data = _menuDataCatalog;
+
+//   get(id) {
+//     if (!this.#data[id]) return null;
+//     return JSON.parse(JSON.stringify(this.#data[id]));
+//   }
+
+//   getMenus() {
+//     return Object.entries(this.#data)
+//       .filter(([_, d]) => d.type === "menu")
+//       .map(([id, d]) => ({ id, name: d.name, img: d.img, price: d.price }));
+//   }
+
+//   getServices() {
+//     return Object.entries(this.#data)
+//       .filter(([_, d]) => d.type === "service")
+//       .map(([id, d]) => ({ id, name: d.name, price: d.price }));
+//   }
+
+//   dnnr_valentine() {
+//     return this.get("dnnr_valentine");
+//   }
+//   dnnr_french() {
+//     return this.get("dnnr_french");
+//   }
+//   dnnr_english() {
+//     return this.get("dnnr_english");
+//   }
+//   dnnr_feast() {
+//     return this.get("dnnr_feast");
+//   }
+//   srv_simple() {
+//     return this.get("srv_simple");
+//   }
+//   srv_grand() {
+//     return this.get("srv_grand");
+//   }
+//   srv_deluxe() {
+//     return this.get("srv_deluxe");
+//   }
+// }
+
+// // =================================================================
+// // 2. MenuOption.js의 내용 (Class)
+// // =================================================================
+// class MenuOption {
+//   // 생성자에서 dataService (MenuAndServe 인스턴스)를 받도록 수정
+//   constructor(dataService) {
+//     this.dataService = dataService; // 주입된 인스턴스 저장
+//     this.menu = []; // 선택된 메뉴 세트(dnnr, srv 세트)
+//     this.dnnr = this.dataService.get(dataService);
+//     this.srv = ""; // 3개 서빙 스타일 중 하나
+//     this.cart = []; // 장바구니
+//     this.showPurchase = false; // 구매 페이지 표시 여부
+//   }
+
+//   // OrderPage가 요청하는 메서드 (데이터 프록시)
+//   getMenuList() {
+//     return this.dataService.getMenus();
+//   }
+
+//   // OrderPage가 요청하는 메서드 (데이터 프록시 + 가공)
+//   getServingStyles() {
+//     return this.dataService.getServices().map((service) => service.name);
+//   }
+
+//   /** =====================
+//    *  메뉴 선택 관련
+//    * ===================== */
+//   sel_dnnr(menuObj) {
+//     // menuObj: { id, name, img }
+//     this.dnnr = {
+//       id: menuObj.id,
+//       name: menuObj.name,
+//       options: menuObj.items,
+//     };
+//   }
+
+//   sel_srv(servingStyle) {
+//     // servingStyle: 문자열 ("Dine-in" | "Take-out" | "Delivery")
+//     this.srv = servingStyle;
+//   }
+
+//   /** =====================
+//    *  옵션 수량 변경
+//    * ===================== */
+//   handleOptionChange(item, delta) {
+//     // item: "steak" | "wine" | "bread"
+//     // delta: +1 or -1
+//     const newVal = Math.max(0, this.dnnr.options[item] + delta);
+//     this.dnnr.options[item] = newVal;
+//   }
+
+//   /** =====================
+//    *  장바구니 관리
+//    * ===================== */
+//   addToCart() {
+//     if (!this.dnnr.name || !this.srv) {
+//       console.warn("메뉴와 서빙 스타일을 선택해주세요!"); // alert() 대신 console.warn 사용
+//       return;
+//     }
+
+//     const newItem = {
+//       menu: this.dnnr.name,
+//       options: { ...this.dnnr.options },
+//       servingStyle: this.srv,
+//     };
+
+//     this.cart.push(newItem);
+//     this.menu.push({ dnnr: this.dnnr, srv: this.srv });
+
+//     // 선택 초기화
+//     this.dnnr = { id: null, name: "", options: { steak: 0, wine: 0, bread: 0 } };
+//     this.srv = "";
+//   }
+
+//   /** =====================
+//    *  음성 주문 (더미)
+//    * ===================== */
+//   voice_order() {
+//     // 나중에 음성 인식 로직 연결
+//     console.log("음성 주문 기능 준비 중...");
+//   }
+
+//   parsing_voice_order() {
+//     // 음성 파싱 로직
+//     console.log("음성 파싱 기능 준비 중...");
+//   }
+
+//   /** =====================
+//    *  전체 메뉴 반환
+//    * ===================== */
+//   ordered_menu() {
+//     return this.menu;
+//   }
+
+//   /** =====================
+//    *  구매 페이지 이동
+//    * ===================== */
+//   go_buy_page() {
+//     this.showPurchase = true;
+//     return this.cart;
+//   }
+
+//   /** =====================
+//    *  구매 페이지 닫기
+//    * ===================== */
+//   close_buy_page() {
+//     this.showPurchase = false;
+//   }
+// }
+
+// // =================================================================
+// // 3. CartButton.jsx의 내용 (Component)
+// // =================================================================
+// function CartButton({ cart, setShowPurchase }) {
+//   const totalItems = cart.length;
+
+//   return (
+//     <button
+//       onClick={setShowPurchase}
+//       style={{
+//         padding: "10px 20px",
+//         fontSize: "16px",
+//         cursor: "pointer",
+//         background: "#007bff",
+//         color: "white",
+//         border: "none",
+//         borderRadius: "5px",
+//       }}
+//     >
+//       🛒 장바구니 보기 ({totalItems})
+//     </button>
+//   );
+// }
+
+// // =================================================================
+// // 4. 로직 인스턴스 생성 (*** 중요 ***)
+// // (파일 최상단, React 컴포넌트 바깥에서 단 한번만 실행)
+// // =================================================================
+// // 1. MenuAndServe 클래스를 'new'로 인스턴스화
+// const menuAndServeInstance = new MenuAndServe();
+// // 2. MenuOption 클래스를 'new'로 인스턴스화 (데이터 인스턴스 주입)
+// const menuManager = new MenuOption(menuAndServeInstance);
+
+// // =================================================================
+// // 5. OrderPage (메인 컴포넌트)
+// // =================================================================
+// export default function OrderPage() {
+//   const navigate = useNavigate();
+//   // useState 훅을 사용하여 React 상태 관리
+//   const [selectedMenu, setSelectedMenu] = useState(null);
+//   const [options, setOptions] = useState({});
+//   const [servingStyle, setServingStyle] = useState("");
+//   const [cart, setCart] = useState([]);
+//   const [showPurchase, setShowPurchase] = useState(false);
+
+//   // menuManager는 이제 위에서 생성된 '인스턴스'입니다.
+//   // 'new'를 사용하지 않고, React의 useState를 사용해 인스턴스에서 데이터를 가져옵니다.
+//   // (이 데이터는 정적이므로 useState는 사실 필요 없지만, 명확성을 위해 둡니다)
+//   const [menuSets] = useState(() => menuManager.getMenuList());
+//   const [servingStyles] = useState(() => menuManager.getServingStyles());
+
+//   /** =====================
+//    * 메뉴 선택
+//    * ===================== */
+//   const selectMenu = (menu) => {
+//     menuManager.sel_dnnr(menu);
+//     // menuManager의 '상태'가 변경되었으므로, React의 '상태'도 업데이트(set)해야 합니다.
+//     setSelectedMenu(menuManager.dnnr);
+//     setOptions(menuManager.dnnr.options);
+//   };
+
+//   /** =====================
+//    * 옵션 변경
+//    * ===================== */
+//   const handleOptionChange = (item, delta) => {
+//     menuManager.handleOptionChange(item, delta);
+//     // menuManager의 내부 상태가 바뀌었으므로, React도 알려줘야 합니다.
+//     // 객체를 복제(spread: ...)해야 React가 변경을 감지합니다.
+//     setOptions({ ...menuManager.dnnr.options });
+//   };
+
+//   /** =====================
+//    * 서빙 스타일 선택
+//    * ===================== */
+//   const handleServingSelect = (style) => {
+//     menuManager.sel_srv(style);
+//     setServingStyle(style); // React 상태 업데이트
+//   };
+
+//   /** =====================
+//    * 장바구니 추가
+//    * ===================== */
+//   const addToCart = () => {
+//     menuManager.addToCart();
+//     // menuManager의 카트가 변경되었으므로 React 상태도 업데이트
+//     setCart([...menuManager.cart]);
+    
+//     // menuManager가 내부 상태를 초기화했으므로, React 상태도 동일하게 초기화
+//     setSelectedMenu(null);
+//     setOptions({});
+//     setServingStyle("");
+//   };
+
+//   /** =====================
+//    * 구매 페이지 전환
+//    * ===================== */
+//   const goPurchase = () => {
+//     const newCart = menuManager.go_buy_page(); // 내부 showPurchase = true 됨
+//     setCart(newCart); // 카트 데이터 동기화
+//     setShowPurchase(true); // React 상태도 true로 변경
+//   };
+
+//   const backToOrder = () => {
+//     menuManager.close_buy_page(); // 내부 showPurchase = false 됨
+//     setShowPurchase(false); // React 상태도 false로 변경
+//   };
+
+//   /** =====================
+//    * 구매 페이지 (Sub-Component)
+//    * ===================== */
+//   const PurchasePage = () => (
+//     <div style={{ padding: "20px" }}>
+//       <button onClick={backToOrder}>뒤로가기</button>
+//       <h2>구매 페이지</h2>
+//       <ul>
+//         {cart.map((item, idx) => (
+//           <li key={idx}>
+//             {item.menu} | {item.servingStyle} | 🥩{item.options.steak} 🍷
+//             {item.options.wine} 🍞{item.options.bread}
+//           </li>
+//         ))}
+//       </ul>
+//       <button onClick={() => navigate("/purchase")}>구매</button>
+//     </div>
+//   );
+
+//   // React 렌더링 로직
+//   if (showPurchase) return <PurchasePage />;
+
+//   /** =====================
+//    * 주문 페이지 (Main Render)
+//    * ===================== */
+//   return (
+//     <div style={{ padding: "20px", position: "relative" }}>
+//       <h1>주문 페이지</h1>
+
+//       {/* 메뉴 버튼 */}
+//       <div style={{ display: "flex", gap: "20px", marginBottom: "60px" }}>
+//         {menuSets.map((menu) => (
+//           <button
+//             key={menu.id}
+//             onClick={() => selectMenu(menu)}
+//             style={{
+//               flex: 1,
+//               padding: "20px",
+//               border: "1px solid #ccc",
+//               cursor: "pointer",
+//             }}
+//           >
+//             <img
+//               src={menu.img}
+//               alt={menu.name}
+//               style={{ width: "100%", height: "150px", objectFit: "cover" }}
+//               onError={(e) => {
+//                 e.target.src = "https://placehold.co/200x150/eee/ccc?text=Image";
+//               }}
+//             />
+//             <h2>{menu.name}</h2>
+//           </button>
+//         ))}
+//       </div>
+
+//       {/* 모달 */}
+//       {selectedMenu && (
+//         <div
+//           style={{
+//             position: "fixed",
+//             top: 0,
+//             left: 0,
+//             width: "100%",
+//             height: "100%",
+//             background: "rgba(0,0,0,0.5)",
+//             display: "flex",
+//             justifyContent: "center",
+//             alignItems: "center",
+//             zIndex: 10
+//           }}
+//           onClick={() => setSelectedMenu(null)}
+//         >
+//           <div
+//             style={{
+//               background: "#fff",
+//               padding: "20px",
+//               borderRadius: "10px",
+//               width: "400px",
+//             }}
+//             onClick={(e) => e.stopPropagation()}
+//           >
+//             <h2>{selectedMenu.name} 옵션</h2>
+
+//             {/* 옵션 */}
+//             <div style={{ marginBottom: "20px" }}>
+//               {Object.keys(options).map((item) => (
+//                 <div key={item} style={{ marginBottom: "10px" }}>
+//                   <p>{item}</p>
+//                   <button onClick={() => handleOptionChange(item, -1)}>-</button>
+//                   <span style={{ margin: "0 10px" }}>{options[item]}</span>
+//                   <button onClick={() => handleOptionChange(item, 1)}>+</button>
+//                 </div>
+//               ))}
+//             </div>
+
+//             {/* 서빙 스타일 */}
+//             <div style={{ marginBottom: "20px" }}>
+//               <h4>서빙 스타일</h4>
+//               {servingStyles.map((style) => (
+//                 <label key={style} style={{ marginRight: "10px" }}>
+//                   <input
+//                     type="radio"
+//                     name="servingStyle"
+//                     value={style}
+//                     checked={servingStyle === style}
+//                     onChange={(e) => handleServingSelect(e.target.value)}
+//                   />
+//                   {style}
+//                 </label>
+//               ))}
+//             </div>
+
+//             <button onClick={addToCart} style={{ padding: "10px 20px" }}>
+//               장바구니에 담기
+//             </button>
+//           </div>
+//         </div>
+//       )}
+
+//       {/* 하단 바 */}
+//       <div
+//         style={{
+//           position: "fixed",
+//           bottom: 0,
+//           left: 0,
+//           width: "100%",
+//           height: "60px",
+//           background: "#eee",
+//           display: "flex",
+//           justifyContent: "center",
+//           alignItems: "center",
+//           gap: "20px",
+//           zIndex: 5
+//         }}
+//       >
+//         {/* CartButton 컴포넌트는 이제 이 파일 내에 정의되어 있으므로 바로 사용 가능 */}
+//         <CartButton cart={cart} setShowPurchase={goPurchase} />
+//       </div>
+//     </div>
+//   );
+// }
+
+
+// // import React, { useState } from "react";
+// // import CartButton from "../../components/CartButton";
+// // import MenuOption from "./MenuOption"; // 로직 클래스
+// // import MenuAndServe from "../../components/MenuAndServe"; // 데이터 클래스
+
+// // const menuAndServeInstance = new MenuAndServe();
+// // // 2. MenuOption 인스턴스 생성 (MenuAndServe 인스턴스 주입)
+// // const menuManager = new MenuOption(menuAndServeInstance);
+
+// // export default function OrderAct() {
+// //   const [selectedMenu, setSelectedMenu] = useState(null);
+// //   const [options, setOptions] = useState({});
+// //   const [servingStyle, setServingStyle] = useState("");
+// //   const [cart, setCart] = useState([]);
+// //   const [showPurchase, setShowPurchase] = useState(false);
+
+// //   // 메뉴 목록
+// //   const menuSets = menuManager.getMenuList();
+// //   const servingStyles = menuManager.getServingStyles();
+
+// //   /** =====================
+// //    * 메뉴 선택
+// //    * ===================== */
+// //   const selectMenu = (menu) => {
+// //     menuManager.sel_dnnr(menu);
+// //     setSelectedMenu(menuManager.dnnr);
+// //     setOptions(menuManager.dnnr.options);
+// //   };
+
+// //   /** =====================
+// //    * 옵션 변경
+// //    * ===================== */
+// //   const handleOptionChange = (item, delta) => {
+// //     menuManager.handleOptionChange(item, delta);
+// //     setOptions({ ...menuManager.dnnr.options });
+// //   };
+
+// //   /** =====================
+// //    * 서빙 스타일 선택
+// //    * ===================== */
+// //   const handleServingSelect = (style) => {
+// //     menuManager.sel_srv(style);
+// //     setServingStyle(style);
+// //   };
+
+// //   /** =====================
+// //    * 장바구니 추가
+// //    * ===================== */
+// //   const addToCart = () => {
+// //     menuManager.addToCart();
+// //     setCart([...menuManager.cart]);
+// //     setSelectedMenu(null);
+// //     setOptions({});
+// //     setServingStyle("");
+// //   };
+
+// //   /** =====================
+// //    * 구매 페이지 전환
+// //    * ===================== */
+// //   const goPurchase = () => {
+// //     const newCart = menuManager.go_bAct();
+// //     setCart(newCart);
+// //     setShowPurchase(true);
+// //   };
+
+// //   const backToOrder = () => {
+// //     menuManager.close_buy_page();
+// //     setShowPurchase(false);
+// //   };
+
+// //   /** =====================
+// //    * 구매 페이지
+// //    * ===================== */
+// //   const PurchasePage = () => (
+// //     <div style={{ padding: "20px" }}>
+// //       <button onClick={backToOrder}>뒤로가기</button>
+// //       <h2>구매 페이지</h2>
+// //       <ul>
+// //         {cart.map((item, idx) => (
+// //           <li key={idx}>
+// //             {item.menu} | {item.servingStyle} | 🥩{item.options.steak} 🍷
+// //             {item.options.wine} 🍞{item.options.bread}
+// //           </li>
+// //         ))}
+// //       </ul>
+// //       <button>구매</button>
+// //     </div>
+// //   );
+
+// //   if (showPurchase) return <PurchasePage />;
+
+// //   /** =====================
+// //    * 주문 페이지
+// //    * ===================== */
+// //   return (
+// //     <div style={{ padding: "20px", position: "relative" }}>
+// //       <h1>주문 페이지</h1>
+
+// //       {/* 메뉴 버튼 */}
+// //       <div style={{ display: "flex", gap: "20px", marginBottom: "60px" }}>
+// //         {menuSets.map((menu) => (
+// //           <button
+// //             key={menu.id}
+// //             onClick={() => selectMenu(menu)}
+// //             style={{
+// //               flex: 1,
+// //               padding: "20px",
+// //               border: "1px solid #ccc",
+// //               cursor: "pointer",
+// //             }}
+// //           >
+// //             <img
+// //               src={menu.img}
+// //               alt={menu.name}
+// //               style={{ width: "100%", height: "150px", objectFit: "cover" }}
+// //             />
+// //             <h2>{menu.name}</h2>
+// //           </button>
+// //         ))}
+// //       </div>
+
+// //       {/* 모달 */}
+// //       {selectedMenu && (
+// //         <div
+// //           style={{
+// //             position: "fixed",
+// //             top: 0,
+// //             left: 0,
+// //             width: "100%",
+// //             height: "100%",
+// //             background: "rgba(0,0,0,0.5)",
+// //             display: "flex",
+// //             justifyContent: "center",
+// //             alignItems: "center",
+// //           }}
+// //           onClick={() => setSelectedMenu(null)}
+// //         >
+// //           <div
+// //             style={{
+// //               background: "#fff",
+// //               padding: "20px",
+// //               borderRadius: "10px",
+// //               width: "400px",
+// //             }}
+// //             onClick={(e) => e.stopPropagation()}
+// //           >
+// //             <h2>{selectedMenu.name} 옵션</h2>
+
+// //             {/* 옵션 */}
+// //             <div style={{ marginBottom: "20px" }}>
+// //               {Object.keys(options).map((item) => (
+// //                 <div key={item} style={{ marginBottom: "10px" }}>
+// //                   <p>{item}</p>
+// //                   <button onClick={() => handleOptionChange(item, -1)}>-</button>
+// //                   <span style={{ margin: "0 10px" }}>{options[item]}</span>
+// //                   <button onClick={() => handleOptionChange(item, 1)}>+</button>
+// //                 </div>
+// //               ))}
+// //             </div>
+
+// //             {/* 서빙 스타일 */}
+// //             <div style={{ marginBottom: "20px" }}>
+// //               <h4>서빙 스타일</h4>
+// //               {servingStyles.map((style) => (
+// //                 <label key={style} style={{ marginRight: "10px" }}>
+// //                   <input
+// //                     type="radio"
+// //                     name="servingStyle"
+// //                     value={style}
+// //                     checked={servingStyle === style}
+// //                     onChange={(e) => handleServingSelect(e.target.value)}
+// //                   />
+// //                   {style}
+// //                 </label>
+// //               ))}
+// //             </div>
+
+// //             <button onClick={addToCart} style={{ padding: "10px 20px" }}>
+// //               장바구니에 담기
+// //             </button>
+// //           </div>
+// //         </div>
+// //       )}
+
+// //       {/* 하단 바 */}
+// //       <div
+// //         style={{
+// //           position: "fixed",
+// //           bottom: 0,
+// //           left: 0,
+// //           width: "100%",
+// //           height: "60px",
+// //           background: "#eee",
+// //           display: "flex",
+// //           justifyContent: "center",
+// //           alignItems: "center",
+// //           gap: "20px",
+// //         }}
+// //       >
+// //         <CartButton cart={cart} setShowPurchase={goPurchase} />
+// //       </div>
+// //     </div>
+// //   );
+// // }
+
+
+// ================================================================
+// 1. MenuAndServe.js (동일 - 생략, 가격 데이터는 주신 것으로 적용)
+// ================================================================
+// const _menuDataCatalog = {
+//   dnnr_valentine: {
+//     name: "발렌타인 디너",
+//     type: "menu",
+//     price: 100000,
+//     img: "https://placehold.co/200x150/f8c0c8/633e44?text=Valentine",
+//     items: [
+//       { id: "dnn_plate_ht", name: "접시(하트, 큐피드)", defaultQuantity: 1, price: 4500 },
+//       { id: "dnn_napkin", name: "냅킨", defaultQuantity: 1, price: 500 },
+//       { id: "dnn_wine_bottle", name: "와인 한 병", defaultQuantity: 1, price: 50000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 1, price: 45000 },
+//     ],
+//   },
+//   dnnr_french: {
+//     name: "프렌치 디너",
+//     type: "menu",
+//     price: 77000,
+//     img: "https://placehold.co/200x150/c0d8f8/3e4a63?text=French",
+//     items: [
+//       { id: "dnn_coffee_cup", name: "커피 한 잔", defaultQuantity: 1, price: 5000 },
+//       { id: "dnn_wine_glass", name: "와인 한 잔", defaultQuantity: 1, price: 12000 },
+//       { id: "dnn_salad", name: "샐러드", defaultQuantity: 1, price: 15000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 1, price: 45000 },
+//     ],
+//   },
+//   dnnr_english: {
+//     name: "잉글리시 디너",
+//     type: "menu",
+//     price: 60000,
+//     img: "https://placehold.co/200x150/f8eec0/635e3e?text=English",
+//     items: [
+//       { id: "dnn_scrambled_eggs", name: "에그스크램블", defaultQuantity: 1, price: 8000 },
+//       { id: "dnn_bacon", name: "베이컨", defaultQuantity: 1, price: 4000 },
+//       { id: "dnn_bread", name: "빵", defaultQuantity: 1, price: 3000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 1, price: 45000 },
+//     ],
+//   },
+//   dnnr_feast: {
+//     name: "피스트 디너 (2인 고정)",
+//     type: "menu",
+//     price: 234000,
+//     img: "https://placehold.co/200x150/f8dcc0/634c3e?text=Feast",
+//     items: [
+//       { id: "dnn_champagne", name: "샴페인 한 병", defaultQuantity: 1, price: 70000 },
+//       { id: "dnn_baguette", name: "바게트빵", defaultQuantity: 4, price: 3000 },
+//       { id: "dnn_coffee_pot", name: "커피 1포트", defaultQuantity: 1, price: 12000 },
+//       { id: "dnn_wine_bottle", name: "와인 한 병", defaultQuantity: 1, price: 50000 },
+//       { id: "dnn_steak", name: "스테이크", defaultQuantity: 2, price: 45000 },
+//     ],
+//   },
+//   srv_simple: {
+//     name: "Simple",
+//     exam: "기본 접시 등이 플라스틱으로 제공됩니다.",
+//     type: "service",
+//     price: 1000,
+//     items: [
+//       { id: "svc_plastic_plate", name: "플라스틱 접시", defaultQuantity: 1, price: 100 },
+//       { id: "svc_plastic_cup", name: "플라스틱 컵", defaultQuantity: 1, price: 100 },
+//       { id: "svc_paper_napkin", name: "종이 냅킨", defaultQuantity: 1, price: 100 },
+//       { id: "svc_plastic_tray", name: "플라스틱 쟁반", defaultQuantity: 1, price: 200 },
+//       { id: "svc_plastic_wine_glass", name: "(와인O)플라스틱 잔", defaultQuantity: 1, price: 500 },
+//     ],
+//   },
+//   srv_grand: {
+//     name: "Grand",
+//     exam: "기본 접시 등이 도자기류 등으로 제공됩니다.",
+//     type: "service",
+//     price: 16500,
+//     items: [
+//       { id: "svc_ceramic_plate", name: "도자기 접시", defaultQuantity: 1, price: 5000 },
+//       { id: "svc_ceramic_cup", name: "도자기 컵", defaultQuantity: 1, price: 5000 },
+//       { id: "svc_cotton_napkin", name: "흰면 냅킨", defaultQuantity: 1, price: 1000 },
+//       { id: "svc_wood_tray", name: "나무쟁반", defaultQuantity: 1, price: 5000 },
+//       { id: "svc_plastic_wine_glass", name: "(와인O)플라스틱 잔", defaultQuantity: 1, price: 500 },
+//     ],
+//   },
+//   srv_deluxe: {
+//     name: "Deluxe",
+//     exam: "고급진 구성으로 포장됩니다.",
+//     type: "service",
+//     price: 58000,
+//     items: [
+//       { id: "svc_vase_flowers", name: "작은 꽃병(꽃들포함)", defaultQuantity: 1, price: 25000 },
+//       { id: "svc_ceramic_plate", name: "도자기 접시", defaultQuantity: 1, price: 5000 },
+//       { id: "svc_ceramic_cup", name: "도자기 컵", defaultQuantity: 1, price: 5000 },
+//       { id: "svc_linen_napkin", name: "린넨 냅킨", defaultQuantity: 1, price: 3000 },
+//       { id: "svc_wood_tray", name: "나무쟁반", defaultQuantity: 1, price: 5000 },
+//       { id: "svc_glass_wine_glass", name: "(와인O)유리잔", defaultQuantity: 1, price: 15000 },
+//     ],
+//   },
+// };
+
+// class MenuAndServe {
+//   #data = _menuDataCatalog;
+//   get(id) {
+//     if (!this.#data[id]) return null;
+//     return JSON.parse(JSON.stringify(this.#data[id]));
+//   }
+//   getMenus() {
+//     return Object.entries(this.#data)
+//       .filter(([_, d]) => d.type === "menu")
+//       .map(([id, d]) => ({ id, ...d }));
+//   }
+//   getServices() {
+//     return Object.entries(this.#data)
+//       .filter(([_, d]) => d.type === "service")
+//       .map(([id, d]) => ({ id, ...d }));
+//   }
+// }
+// const menuAndServeInstance = new MenuAndServe();

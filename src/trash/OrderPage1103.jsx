@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import CartButton from "../../components/CartButton";
+import CartButton from "../components/CartButton";
 
 // 더미 메뉴 데이터
 const menuSets = [

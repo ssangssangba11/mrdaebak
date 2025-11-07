@@ -2,6 +2,7 @@ import { useState } from 'react'
 import './App.css'
 import Home from "./pages/Home";
 import SetOption from "./pages/Customer/SetOption";
+import Order from "./pages/DB/Order";
 //import ChefAct from "./pages/Chef/ChefAct";
 //import DeliveryAct from "./pages/Delivery/DeliveryAct";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
@@ -15,6 +16,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/purchase" element={<SetOption />} />
+        <Route path="/order" element={<Order />} />
       </Routes>
     </Router>
   )

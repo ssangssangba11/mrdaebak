@@ -1,4 +1,3 @@
-import MenuOption from "./Customer/MenuOption"
 import OrderAct from "./Customer/OrderAct"
 import React, { useState } from "react";
 import ChefAct from "../pages/Chef/ChefAct";
