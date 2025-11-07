@@ -1,6 +1,7 @@
 import OrderAct from "./Customer/OrderAct"
 import React, { useState } from "react";
 import ChefAct from "../pages/Chef/ChefAct";
+import CustomerUI from "../pages/Customer/CustomerUI";
 import DeliveryTask from "../pages/Delivery/DeliveryTask";
 
 export default function Home() {
@@ -31,7 +32,7 @@ export default function Home() {
       </header>
 
       {/* 4. userType이 'customer'일 때만 MenuOption 컴포넌트가 렌더링됩니다. */}
-      {userType === 'customer' && <OrderAct />}
+      {userType === 'customer' && <CustomerUI />}
       {userType === 'chef' && <ChefAct />}
       {userType === 'deliver' && <DeliveryTask />}
       {/* 참고: userType에 따라 다른 컴포넌트를 보여줄 수도 있습니다.
@@ -44,6 +45,26 @@ export default function Home() {
     </div>
   );
 }
+
+// Home.jsx (Good Example)
+// import CustomerUI from './CustomerUI';
+// // ...
+
+// function Home() {
+//   const { userType } = useAuth(); // 'customer', 'chef', 'driver'
+
+//   // ✅ Home.jsx는 어떤 UI를 "전체"로 보여줄지만 결정. (깔끔함)
+//   if (userType === 'customer') {
+//     return <CustomerUI />; 
+//   } else if (userType === 'chef') {
+//     return <ChefAct />;
+//   } else if (userType === 'driver') {
+//     return <DriverAct />;
+//   }
+  
+//   return <LoginPage />; // 기본값
+// }
+
 // export default function Home() {
 
 //     return(

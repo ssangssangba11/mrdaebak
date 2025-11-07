@@ -65,25 +65,109 @@ export default function OrderPage() {
     setServingStyleId(style.id);
   };
 
+    // ✅ [수정] '추가' 및 '수정' 로직 통합 (중복 코드 제거)
+  // addToCart (수정된 부분)
   const addToCart = () => {
-    if (!selectedMenu || !servingStyleId) return alert("메뉴와 서빙 스타일을 선택해주세요.");
+    // 수정모드인지 여부에 따라 검사 조건을 다르게 함
+    if (editingIndex === null) {
+      // 추가 모드: selectedMenu와 servingStyleId 둘 다 필요
+      if (!selectedMenu || !servingStyleId) return alert("메뉴와 서빙 스타일을 선택해주세요.");
+    } else {
+      // 수정 모드: servingStyleId는 필수, selectedMenu가 없어도 기존 cart의 menuId를 사용할 수 있음
+      if (!servingStyleId) return alert("서빙 스타일을 선택해주세요.");
+    }
+
+    // fallback: selectedMenu?.id 가 없으면 (수정 모드에서) 기존 카트 항목의 menuId를 사용
+    const menuIdFallback = editingIndex !== null ? cart[editingIndex]?.menuId : undefined;
+    const menuId = selectedMenu?.id ?? menuIdFallback;
+
+    // 메뉴 id가 그래도 없다면 에러 처리
+    if (!menuId) {
+      console.error("addToCart: 유효한 menuId가 없습니다. selectedMenu, editingIndex, cart:", selectedMenu, editingIndex, cart);
+      return alert("메뉴 정보를 찾을 수 없습니다. 다시 시도해주세요.");
+    }
 
     const cartItem = {
-      menuId: selectedMenu.id,
+      menuId: menuId,
       servingStyleId: servingStyleId,
       options: options,
     };
 
     if (editingIndex !== null) {
-      setCart((prevCart) =>
-        prevCart.map((item, idx) => (idx === editingIndex ? cartItem : item))
-      );
+      // '수정' 모드일 때
+      setCart((prevCart) => {
+        const newCart = prevCart.map((item, idx) => (idx === editingIndex ? cartItem : item));
+        return newCart;
+      });
+      // 수정 모드에서 완료되면 editingIndex 리셋
+      setEditingIndex(null);
     } else {
-      setCart([...cart, cartItem]);
+      // '추가' 모드일 때
+      setCart((prevCart) => {
+        const newCart = [...prevCart, cartItem];
+        return newCart;
+      });
     }
+
+    console.log("=== addToCart ===");
+    console.log("selectedMenu.id:", selectedMenu?.id);
+    console.log("servingStyleId:", servingStyleId);
+    console.log("editingIndex:", editingIndex);
 
     closeModal();
   };
+
+//   const addToCart = () => {
+//     if (!selectedMenu || !servingStyleId) return alert("메뉴와 서빙 스타일을 선택해주세요.");
+
+//     const cartItem = {
+//       menuId: selectedMenu.id,
+//       servingStyleId: servingStyleId,
+//       options: options,
+//     };
+
+//     if (editingIndex !== null) {
+//       // '수정' 모드일 때 (이 블록 하나만 남깁니다)
+//       setCart((prevCart) => {
+//         const newCart = prevCart.map((item, idx) => 
+//           (idx === editingIndex ? cartItem : item)
+//         );
+//         return newCart;
+//       });
+
+//     } else {
+//       // '추가' 모드일 때 (이 블록 하나만 남깁니다)
+//       setCart((prevCart) => {
+//         const newCart = [...prevCart, cartItem];
+//         return newCart;
+//       });
+//     }
+
+//     console.log("=== addToCart ===");
+//     console.log("selectedMenu.id:", selectedMenu?.id);
+//     console.log("servingStyleId:", servingStyleId);
+//     console.log("editingIndex:", editingIndex);
+//     closeModal();
+//   };
+  // const addToCart = () => {
+  //   if (!selectedMenu || !servingStyleId) return alert("메뉴와 서빙 스타일을 선택해주세요.");
+
+  //   const cartItem = {
+  //     menuId: selectedMenu.id,
+  //     servingStyleId: servingStyleId,
+  //     options: options,
+  //   };
+
+  //   if (editingIndex !== null) {
+  //     setCart((prevCart) =>
+  //       prevCart.map((item, idx) => (idx === editingIndex ? cartItem : item))
+  //     );
+  //   } else {
+  //     setCart([...cart, cartItem]);
+  //   }
+
+  //   closeModal();
+  // };
 
   const handleDeleteFromCart = (indexToDelete) => {
     if (window.confirm("이 세트를 삭제하시겠습니까?")) {
@@ -94,6 +178,7 @@ export default function OrderPage() {
   // ================================================================
   // ✅ [수정 1] handleEditItem
   // ================================================================
+  // handleEditItem (수정된 부분)
   const handleEditItem = (indexToEdit) => {
     const itemToEdit = cart[indexToEdit];
     if (!itemToEdit) return;
@@ -101,10 +186,30 @@ export default function OrderPage() {
     // 1. 원본 메뉴 데이터 가져오기
     const menuData = menuAndServeInstance.get(itemToEdit.menuId);
 
+    // 메뉴 데이터가 없으면 경고를 찍고, 최소한 id가 있는 플레이스홀더를 만들어 둡니다.
+    // 이렇게 하면 selectedMenu.id가 undefined가 되어 생기는 문제를 방지할 수 있습니다.
+    if (!menuData) {
+      console.warn("handleEditItem: 메뉴 데이터를 찾지 못했습니다. menuId:", itemToEdit.menuId);
+      const placeholderMenu = {
+        id: itemToEdit.menuId,
+        name: itemToEdit.menuId || "알 수 없는 메뉴",
+        type: "menu",
+        price: 0,
+        img: "",
+        items: [],
+      };
+
+      setSelectedMenu(placeholderMenu);
+      setOptions(itemToEdit.options || {});
+      setServingStyleId(itemToEdit.servingStyleId || "");
+      setEditingIndex(indexToEdit);
+      setShowPurchase(false);
+      return;
+    }
+
     // 2. '프렌치 디너' 예외 처리를 다시 적용하여 모달에 표시할 아이템 필터링
     let filteredItems = menuData.items;
 
-    // ✅ [수정] menuData.id -> itemToEdit.menuId
     if (itemToEdit.menuId === "dnnr_french") {
       filteredItems = menuData.items.filter((it) => !it.name.includes("와인"));
     }
@@ -119,6 +224,32 @@ export default function OrderPage() {
     // 4. 장바구니 끄고 모달 켜기
     setShowPurchase(false);
   };
+
+  // const handleEditItem = (indexToEdit) => {
+  //   const itemToEdit = cart[indexToEdit];
+  //   if (!itemToEdit) return;
+
+  //   // 1. 원본 메뉴 데이터 가져오기
+  //   const menuData = menuAndServeInstance.get(itemToEdit.menuId);
+
+  //   // 2. '프렌치 디너' 예외 처리를 다시 적용하여 모달에 표시할 아이템 필터링
+  //   let filteredItems = menuData.items;
+
+  //   // ✅ [수정] menuData.id -> itemToEdit.menuId
+  //   if (itemToEdit.menuId === "dnnr_french") {
+  //     filteredItems = menuData.items.filter((it) => !it.name.includes("와인"));
+  //   }
+  //   const menuDataForModal = { ...menuData, items: filteredItems };
+
+  //   // 3. 모달 상태 설정
+  //   setSelectedMenu(menuDataForModal);
+  //   setOptions(itemToEdit.options);
+  //   setServingStyleId(itemToEdit.servingStyleId);
+  //   setEditingIndex(indexToEdit);
+
+  //   // 4. 장바구니 끄고 모달 켜기
+  //   setShowPurchase(false);
+  // };
 
   // ================================================================
   // ✅ [수정 2] PurchasePage
@@ -140,6 +271,9 @@ export default function OrderPage() {
         <h2>구매 페이지 (장바구니)</h2>
         <ul style={{ listStyle: "none", padding: 0 }}>
           {cart.map((item, idx) => {
+            console.log("=== cart item ===", item);
+            console.log("menuData:", menuAndServeInstance.get(item.menuId));
+            console.log("serviceData:", menuAndServeInstance.get(item.servingStyleId));
             const menuData = menuAndServeInstance.get(item.menuId);
             const serviceData = menuAndServeInstance.get(item.servingStyleId);
 
