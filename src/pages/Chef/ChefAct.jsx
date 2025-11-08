@@ -4,6 +4,9 @@ import { supabase } from '../../supabaseClient'; // ✅ Supabase 클라이언트
 // ================================================================
 // 1. ChefTask 클래스 (비즈니스 로직)
 // ================================================================
+// ================================================================
+// 1. ChefTask 클래스 (비즈니스 로직)
+// ================================================================
 
 /**
  * 셰프의 작업을 관리하는 클래스 (Supabase 데이터 핸들링)
@@ -22,16 +25,123 @@ class ChefTask {
   }
 
   /**
-   * ✅ [요청사항]
-   * 완료되지 않은(finished_cook = false) 주문을 
-   * 가장 오래된 순(created_at 오름차순)으로 가져옵니다.
+   * ✅ [추가]
+   * '(커피 한 잔: 1, 샐러드: 2)' 형태의 문자열을
+   * Map 객체(Map<"커피 한 잔", 1>, <"샐러드", 2>)로 파싱합니다.
+   * @param {string} optionsStr - "(키: 값, ...)" 형태의 문자열
+   * @returns {Map<string, number>} 파싱된 재고 맵
+   */
+  #parseOptionsString(optionsStr) {
+    const map = new Map();
+    if (!optionsStr || optionsStr.length <= 2) {
+      // 비어있거나 '()' 형태이면 빈 맵 반환
+      return map;
+    }
+
+    try {
+      // 1. 괄호 제거: "(커피: 1, 샐러드: 2)" -> "커피: 1, 샐러드: 2"
+      const cleanedStr = optionsStr.slice(1, -1);
+
+      // 2. 쉼표(,) 기준으로 분리: ["커피: 1", " 샐러드: 2"]
+      const pairs = cleanedStr.split(',');
+
+      for (const pair of pairs) {
+        // 3. 콜론(:) 기준으로 분리 및 공백 제거
+        const parts = pair.split(':');
+        if (parts.length === 2) {
+          const name = parts[0].trim(); // " 샐러드" -> "샐러드"
+          const qty = parseInt(parts[1].trim(), 10); // " 2" -> 2
+
+          if (name && !isNaN(qty) && qty > 0) {
+            // 4. 맵에 추가 (중복 이름이 있을 경우 합산)
+            map.set(name, (map.get(name) || 0) + qty);
+          }
+        }
+      }
+    } catch (e) {
+      console.error(`[재고 파싱 오류] 문자열: "${optionsStr}"`, e);
+    }
+
+    return map;
+  }
+
+  /**
+   * ✅ [추가]
+   * 주문(order) 객체를 받아, 모든 메뉴의 'options'를 순회하며
+   * 차감해야 할 총 재고 맵을 생성합니다.
+   * @param {object} order - 주문 객체 (setop_data.menu 포함)
+   * @returns {Map<string, number>} 차감할 총 재고 맵
+   */
+  #aggregateStockFromOrder(order) {
+    const aggregatedStock = new Map();
+
+    if (!order?.setop_data?.menu) {
+      console.warn("주문 객체에 'setop_data.menu'가 없습니다.");
+      return aggregatedStock;
+    }
+
+    // 주문에 포함된 모든 메뉴 아이템 순회
+    for (const item of order.setop_data.menu) {
+      // 각 아이템의 options 문자열 파싱
+      const itemStock = this.#parseOptionsString(item.options);
+
+      // 파싱된 결과를 총 재고 맵에 합산
+      for (const [name, qty] of itemStock.entries()) {
+        aggregatedStock.set(
+          name,
+          (aggregatedStock.get(name) || 0) + qty
+        );
+      }
+    }
+
+    return aggregatedStock;
+  }
+
+  /**
+   * ✅ [추가]
+   * 주문 객체를 받아, 필요한 재고를 집계하고
+   * Supabase RPC를 호출하여 재고를 일괄 차감합니다.
+   * @param {object} order - 주문 객체
+   */
+  async deductStock(order) {
+    // 1. 주문에서 차감할 총 재고 집계
+    const stockMap = this.#aggregateStockFromOrder(order);
+
+    if (stockMap.size === 0) {
+      console.log("차감할 재고가 없습니다. (options가 비어있음)");
+      return { data: null, error: null };
+    }
+
+    // 2. RPC에 보낼 JSON 객체로 변환 (Map -> { "커피 한 잔": 1, "샐러드": 2 })
+    const stockUpdatePayload = Object.fromEntries(stockMap);
+
+    console.log("재고 차감 시도:", stockUpdatePayload);
+
+    // 3. Supabase RPC('decrement_stock_items') 호출
+    const { data, error } = await this.#supabase.rpc('decrement_stock_items', {
+      items_to_decrement: stockUpdatePayload,
+    });
+
+    if (error) {
+      console.error("Supabase 재고 차감 실패:", error.message);
+      return { data: null, error };
+    }
+
+    console.log("Supabase 재고 차감 성공:", data);
+    return { data, error: null };
+  }
+
+  /**
+   * ✅ [기존 로직]
+   * 완료되지 않은 주문을 오래된 순으로 가져옵니다.
    */
   async fetchPendingOrders() {
+    // ... (기존 코드와 동일) ...
     const { data, error } = await this.#supabase
       .from('orders')
-      .select('*') // 모든 컬럼 가져오기
-      .eq('finished_cook', false) // ✅ 요리 완료 안 됨
-      .order('created_at', { ascending: true }); // ✅ 가장 엣 요소(오래된 것) 먼저
+      .select('*')
+      .eq('finished_cook', false)
+      .order('created_at', { ascending: true });
 
     if (error) {
       console.error("Supabase 주문 조회 실패:", error.message);
@@ -42,33 +152,93 @@ class ChefTask {
   }
 
   /**
-   * ✅ [요청사항]
-   * 주문의 요리를 완료(finished_cook = true)하고,
-   * 배달원을 지정(selected_deliver)하며,
-   * 주문 상태를 'shipping'(배송중)으로 변경합니다.
-   *
-   * @param {string} orderId - 주문 UUID
-   * @param {number} driverId - 배달원 ID (smallint)
+   * ✅ [기존 로직]
+   * 주문의 요리를 완료하고 배달원을 지정합니다.
    */
   async markOrderComplete(orderId, driverId) {
+    // ... (기존 코드와 동일) ...
     const { data, error } = await this.#supabase
       .from('orders')
       .update({
         finished_cook: true,
         selected_deliver: driverId,
-        order_status: 'shipping' // '배송중' 상태로 변경
+        order_status: 'shipping'
       })
       .eq('order_id', orderId)
-      .select(); // 업데이트된 데이터를 반환
+      .select();
 
     if (error) {
       console.error("Supabase 주문 업데이트 실패:", error.message);
       return { data: null, error };
     }
 
-    return { data: data[0], error: null }; // 업데이트된 1개 행 반환
+    return { data: data[0], error: null };
   }
 }
+// /**
+//  * 셰프의 작업을 관리하는 클래스 (Supabase 데이터 핸들링)
+//  */
+// class ChefTask {
+//   #supabase;
+
+//   /**
+//    * @param {object} supabaseClient - Supabase 클라이언트 인스턴스
+//    */
+//   constructor(supabaseClient) {
+//     if (!supabaseClient) {
+//       throw new Error("Supabase 클라이언트가 필요합니다.");
+//     }
+//     this.#supabase = supabaseClient;
+//   }
+
+//   /**
+//    * ✅ [요청사항]
+//    * 완료되지 않은(finished_cook = false) 주문을 
+//    * 가장 오래된 순(created_at 오름차순)으로 가져옵니다.
+//    */
+//   async fetchPendingOrders() {
+//     const { data, error } = await this.#supabase
+//       .from('orders')
+//       .select('*') // 모든 컬럼 가져오기
+//       .eq('finished_cook', false) // ✅ 요리 완료 안 됨
+//       .order('created_at', { ascending: true }); // ✅ 가장 엣 요소(오래된 것) 먼저
+
+//     if (error) {
+//       console.error("Supabase 주문 조회 실패:", error.message);
+//       return { data: null, error };
+//     }
+    
+//     return { data, error: null };
+//   }
+
+//   /**
+//    * ✅ [요청사항]
+//    * 주문의 요리를 완료(finished_cook = true)하고,
+//    * 배달원을 지정(selected_deliver)하며,
+//    * 주문 상태를 'shipping'(배송중)으로 변경합니다.
+//    *
+//    * @param {string} orderId - 주문 UUID
+//    * @param {number} driverId - 배달원 ID (smallint)
+//    */
+//   async markOrderComplete(orderId, driverId) {
+//     const { data, error } = await this.#supabase
+//       .from('orders')
+//       .update({
+//         finished_cook: true,
+//         selected_deliver: driverId,
+//         order_status: 'shipping' // '배송중' 상태로 변경
+//       })
+//       .eq('order_id', orderId)
+//       .select(); // 업데이트된 데이터를 반환
+
+//     if (error) {
+//       console.error("Supabase 주문 업데이트 실패:", error.message);
+//       return { data: null, error };
+//     }
+
+//     return { data: data[0], error: null }; // 업데이트된 1개 행 반환
+//   }
+// }
 
 // ================================================================
 // 2. Mock Data (배달원)
@@ -80,6 +250,7 @@ const mockDrivers = [
   { id: 2, name: '이신속', status: 'available' },
   { id: 3, name: '박총알', status: 'available' },
   { id: 4, name: '최기사', status: 'busy' },
+  { id: 5, name: '최기사', status: 'busy' },
 ];
 
 // ================================================================
@@ -139,17 +310,42 @@ export default function ChefAct() {
    * ✅ [수정] "배달 지정" 완료 및 모달 닫기 핸들러
    * (Supabase 업데이트 로직 추가)
    */
+  /**
+   * ✅ [수정] "배달 지정" 완료 및 모달 닫기 핸들러
+   * (Supabase 재고 차감 로직 추가)
+   */
   const handleAssignDriver = async (driver) => {
     if (!selectedOrder || !driver) return;
-    
-    // 1. Supabase에 업데이트 요청 (OOP)
-    const { data: updatedOrder, error } = await chefTask.markOrderComplete(
+
+    // 1. ✅ [추가] Supabase에 재고 차감 요청 (먼저 실행)
+    const { error: stockError } = await chefTask.deductStock(selectedOrder);
+
+    if (stockError) {
+      // 재고 차감 실패 시, 주문 완료 처리를 중단
+      alert(`[재고 차감 실패] ${stockError.message}\n\n주문 완료 처리를 중단합니다. 관리자에게 문의하세요.`);
+      return;
+    }
+
+    console.log(
+      `[주문 ${selectedOrder.order_id}] 재고 차감 성공.`
+    );
+
+    // 2. [기존] Supabase에 주문 완료 업데이트 요청
+    const { data: updatedOrder, error: completeError } = await chefTask.markOrderComplete(
       selectedOrder.order_id,
       driver.id
     );
 
-    if (error) {
-      alert(`주문 업데이트 실패: ${error.message}`);
+    if (completeError) {
+      alert(`주문 업데이트 실패: ${completeError.message}`);
+      
+      // [!!!중요!!!]
+      // 재고는 차감됐는데 주문 완료에 실패한 치명적인 상황입니다.
+      // 실제 서비스에서는 이럴 때 차감된 재고를 다시 더하는 '롤백' 로직이 필요합니다.
+      // (지금은 간단히 알림만 처리합니다)
+      console.error(
+        `[CRITICAL ERROR] 주문 ${selectedOrder.order_id}: 재고는 차감되었으나 주문 완료 처리에 실패했습니다. 수동 확인이 필요합니다.`
+      );
       return;
     }
 
@@ -157,21 +353,54 @@ export default function ChefAct() {
       `[주문 ${updatedOrder.order_id}] -> [직원 ${driver.name}] 배달 지정 완료.`
     );
 
-    // 2. (기존 로직) 셰프 UI에서 완료된 주문 즉시 제거
+    // 3. [기존] 셰프 UI에서 완료된 주문 즉시 제거
     setOrders((prevOrders) =>
       prevOrders.filter((o) => o.order_id !== selectedOrder.order_id)
     );
 
-    // 3. (기존 로직) 해당 직원의 상태를 'busy'로 변경
+    // 4. [기존] 해당 직원의 상태를 'busy'로 변경
     setDrivers((prevDrivers) =>
       prevDrivers.map((d) =>
         d.id === driver.id ? { ...d, status: 'busy' } : d
       )
     );
 
-    // 4. 모달 닫기
+    // 5. [기존] 모달 닫기
     handleCloseModal();
   };
+  // const handleAssignDriver = async (driver) => {
+  //   if (!selectedOrder || !driver) return;
+    
+  //   // 1. Supabase에 업데이트 요청 (OOP)
+  //   const { data: updatedOrder, error } = await chefTask.markOrderComplete(
+  //     selectedOrder.order_id,
+  //     driver.id
+  //   );
+
+  //   if (error) {
+  //     alert(`주문 업데이트 실패: ${error.message}`);
+  //     return;
+  //   }
+
+  //   console.log(
+  //     `[주문 ${updatedOrder.order_id}] -> [직원 ${driver.name}] 배달 지정 완료.`
+  //   );
+
+  //   // 2. (기존 로직) 셰프 UI에서 완료된 주문 즉시 제거
+  //   setOrders((prevOrders) =>
+  //     prevOrders.filter((o) => o.order_id !== selectedOrder.order_id)
+  //   );
+
+  //   // 3. (기존 로직) 해당 직원의 상태를 'busy'로 변경
+  //   setDrivers((prevDrivers) =>
+  //     prevDrivers.map((d) =>
+  //       d.id === driver.id ? { ...d, status: 'busy' } : d
+  //     )
+  //   );
+
+  //   // 4. 모달 닫기
+  //   handleCloseModal();
+  // };
   
   // --- 렌더링 로직 ---
 

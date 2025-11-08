@@ -1,6 +1,7 @@
 // CustomerUI.jsx (신규 파일)
 import { useNavigate } from 'react-router-dom';
 import NowOrder from './NowOrder';
+import PastOrder from './PastOrder';
 // ...
 
 export default function CustomerUI() {
@@ -23,10 +24,9 @@ export default function CustomerUI() {
         <h2>실시간 주문 현황</h2>
         <NowOrder/>
       </section>
-      
       <section>
         <h2>지난 주문 내역</h2>
-        {/* <PastOrderAct /> */}
+        <PastOrder/>
       </section>
     </div>
   );
