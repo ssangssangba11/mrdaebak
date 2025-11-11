@@ -1,19 +1,13 @@
-import { useState } from 'react'
-import './App.css'
-import Home from "./pages/Home";
-import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter } from "react-router-dom";
+import RoutesComponent from "./routes";
+import { AuthProvider } from "./context/AuthContext";
 
-
-
-function App() {
-
+export default function App() {
   return (
-    <Router>
-      <Routes>
-        <Route path="/" element={<Home />} />
-      </Routes>
-    </Router>
-  )
+    <BrowserRouter>
+      <AuthProvider>
+        <RoutesComponent />
+      </AuthProvider>
+    </BrowserRouter>
+  );
 }
-
-export default App
