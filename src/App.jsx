@@ -1,9 +1,7 @@
 import { useState } from 'react'
 import './App.css'
-import Home from "./pages/Home";
-import OrderAct from "./pages/Customer/OrderAct";
-import SetOption from "./pages/Customer/SetOption";
-import Order from "./pages/DB/Order";
+import Home from "./pages/UI_main";
+import { OrderAct, SetOption, Order} from "./pages/Customer/UI_Customer";
 //import ChefAct from "./pages/Chef/ChefAct";
 //import DeliveryAct from "./pages/Delivery/DeliveryAct";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";

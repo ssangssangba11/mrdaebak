@@ -1,8 +1,7 @@
-import OrderAct from "./Customer/OrderAct"
+// import OrderAct from "./Customer/OrderAct"
 import React, { useState } from "react";
-import ChefAct from "../pages/Chef/ChefAct";
-import CustomerUI from "../pages/Customer/CustomerUI";
-import DeliverAct from "../pages/Delivery/DeliverAct";
+import { ChefAct, DeliverAct } from "./Manager/UI_Manager";
+import { CustomerUI } from "./Customer/UI_Customer";
 
 export default function Home() {
   // 1. userType state를 생성하고, 기본값을 'customer'로 설정합니다.
@@ -45,38 +44,3 @@ export default function Home() {
     </div>
   );
 }
-
-// Home.jsx (Good Example)
-// import CustomerUI from './CustomerUI';
-// // ...
-
-// function Home() {
-//   const { userType } = useAuth(); // 'customer', 'chef', 'driver'
-
-//   // ✅ Home.jsx는 어떤 UI를 "전체"로 보여줄지만 결정. (깔끔함)
-//   if (userType === 'customer') {
-//     return <CustomerUI />; 
-//   } else if (userType === 'chef') {
-//     return <ChefAct />;
-//   } else if (userType === 'driver') {
-//     return <DriverAct />;
-//   }
-  
-//   return <LoginPage />; // 기본값
-// }
-
-// export default function Home() {
-
-//     return(
-//         <div>
-//             <header>
-//                 <p>사용자타입</p>
-//                 <button>customer</button>
-//                 < button>chef</button>
-//                 <button>deliver</button>
-//             </header>
-//             <MenuOption></MenuOption>
-//             {/* <OrderPage></OrderPage> */}
-//         </div>
-//     )
-// }
