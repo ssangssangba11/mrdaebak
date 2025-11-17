@@ -160,7 +160,7 @@ class QuickMenuOption {
 /**
  * 과거 주문 관련 비즈니스 로직을 처리하는 유틸리티 클래스
  */
-class PastOrderLogic {
+class PastOrder {
 
   /**
    * _menuDataCatalog에서 이름-ID 룩업 테이블을 생성합니다.
@@ -239,4 +239,364 @@ class CustomerOrderTask {
   }
 }
 
-export { QuickMenuOption, PastOrderLogic, CustomerOrderTask };
+// 파일명 예: SetOption.js
+
+/**
+ * SetOption(구매 페이지)의 순수 비즈니스 로직을 담당하는 클래스.
+ * React의 훅(Hooks)이나 상태(State)에 의존하지 않습니다.
+ */
+class SetOption {
+  /**
+   * 1. 헬퍼: 메뉴 데이터(_menuDataCatalog)로부터
+   * ID-이름/가격 룩업 테이블을 생성합니다.
+   * @param {object} catalog - _menuDataCatalog 객체
+   * @returns {object} { id: { name, price } } 형태의 룩업 객체
+   */
+  static buildItemPriceLookup(catalog) {
+    const lookup = {};
+    if (!catalog) return lookup;
+    
+    Object.values(catalog).forEach((set) => {
+      set.items.forEach((item) => {
+        if (!lookup[item.id]) {
+          lookup[item.id] = { name: item.name, price: item.price };
+        }
+      });
+    });
+    return lookup;
+  }
+
+  /**
+   * 2. 헬퍼: 옵션 객체를 "이름: 수량" 문자열로 변환합니다.
+   * @param {object} options - { optionId: quantity }
+   * @param {object} itemPriceLookup - buildItemPriceLookup으로 생성된 룩업 테이블
+   * @returns {string} "옵션1: 1, 옵션2: 3" 형태의 문자열
+   */
+  static renderOptions(options = {}, itemPriceLookup) {
+    return Object.entries(options)
+      .filter(([_, value]) => value > 0)
+      .map(([id, value]) => {
+        const itemInfo = itemPriceLookup[id] || { name: id };
+        return `${itemInfo.name}: ${value}`;
+      })
+      .join(', ');
+  }
+
+  /**
+   * 3. 헬퍼: 신용카드 입력값을 포맷팅합니다.
+   * (숫자 외 제거, 16자 제한, 4자리마다 하이픈 추가)
+   * @param {string} value - 사용자가 입력한 값
+   * @returns {string} 포맷팅된 신용카드 번호
+   */
+  static formatCreditCard(value) {
+    // 1. 숫자 이외의 문자(하이픈 포함)를 모두 제거
+    const digits = value.replace(/\D/g, '');
+    
+    // 2. 16자 이상 입력 방지
+    const truncatedDigits = digits.slice(0, 16);
+
+    // 3. 4자리마다 하이픈(-) 자동 추가
+    let formatted = '';
+    for (let i = 0; i < truncatedDigits.length; i++) {
+      if (i > 0 && i % 4 === 0) {
+        formatted += '-';
+      }
+      formatted += truncatedDigits[i];
+    }
+    return formatted;
+  }
+
+  /**
+   * 4. 로직: 배송 정보 유효성을 검사합니다.
+   * @param {object} deliveryInfo - { address, name, creditCard }
+   * @returns {boolean} 유효하면 true, 아니면 false
+   */
+  static checkValidity(deliveryInfo) {
+    // 1. 주소 확인
+    if (!deliveryInfo.address || deliveryInfo.address.trim() === "") {
+      alert("주소를 입력해주세요.");
+      return false;
+    }
+    // 2. 이름 확인
+    if (!deliveryInfo.name || deliveryInfo.name.trim() === "") {
+      alert("받는 사람 이름을 입력해주세요.");
+      return false;
+    }
+
+    // 3. 신용카드 확인 (하이픈(-) 제거 후 16자리 숫자)
+    const cardDigits = deliveryInfo.creditCard ? deliveryInfo.creditCard.replace(/-/g, "") : "";
+    if (cardDigits.length !== 16) {
+        alert("신용카드 정보는 하이픈(-) 제외 16자리여야 합니다.");
+        return false;
+    }
+    if (!/^\d+$/.test(cardDigits)) {
+        alert("신용카드는 숫자만 입력해주세요.");
+        return false;
+    }
+    
+    console.log("유효성 검사 통과:", deliveryInfo);
+    return true;
+  }
+
+  /**
+   * 5. 로직: 구매(Purchase)를 위한 최종 'setop' 객체를 생성합니다.
+   * @param {Array} cart - 장바구니 배열
+   * @param {object} selectedSource - { address, name, creditCard } (값이 'default' or 'new')
+   * @param {object} defaultInfo - 기본 배송 정보
+   * @param {object} newInfo - 신규 입력 배송 정보
+   * @param {object} itemPriceLookup - 룩업 테이블
+   * @param {object} menuAndServeInstance - 메뉴/서비스 인스턴스 (get 메서드 필요)
+   * @returns {object} { menu: [...], deliveryInfo: {...} } 형태의 setop 객체
+   */
+  static buildPurchaseSetop(
+    cart, 
+    selectedSource, 
+    defaultInfo, 
+    newInfo, 
+    itemPriceLookup, 
+    menuAndServeInstance
+  ) {
+    // 1. menu 변수 생성
+    const menu = cart.map(item => {
+      const menuData = menuAndServeInstance.get(item.menuId);
+      const serviceData = menuAndServeInstance.get(item.servingStyleId);
+      return {
+        menuName: menuData ? menuData.name : "N/A",
+        serviceName: serviceData ? serviceData.name : "N/A",
+        // ✅ [분리] renderOptions 로직 호출
+        options: SetOption.renderOptions(item.options, itemPriceLookup),
+      };
+    });
+
+    // 2. deliveryInfo 변수 생성
+    const deliveryInfo = {
+      address: selectedSource.address === 'default' 
+        ? defaultInfo.address 
+        : newInfo.address,
+      name: selectedSource.name === 'default' 
+        ? defaultInfo.name 
+        : newInfo.name,
+      creditCard: selectedSource.creditCard === 'default' 
+        ? defaultInfo.creditCard 
+        : newInfo.creditCard,
+    };
+
+    // 3. setop 변수 반환
+    return {
+      menu: menu,
+      deliveryInfo: deliveryInfo
+    };
+  }
+
+  /**
+   * 6. 로직: 주문 확인 페이지로 이동합니다.
+   * @param {Function} navigate - React Router의 navigate 함수
+   * @param {object} setop - 전송할 setop 데이터
+   * @param {boolean} isBuyTrue - 결제 성공(유효성 통과) 여부
+   */
+  static go_order_check(navigate, setop, isBuyTrue) {
+    if (!isBuyTrue) {
+      console.error("결제 실패. 주문 페이지로 이동하지 않습니다.");
+      return;
+    }
+    
+    console.log("--- 주문 처리 페이지로 데이터 전송 ---");
+    console.log(setop);
+
+    navigate("/order", { state: { setop, isBuyTrue } });
+  }
+}
+
+/**
+ * OrderAct(주문 페이지)의 순수 비즈니스 로직을 담당하는 클래스.
+ * React의 훅(Hooks)이나 상태(State)에 의존하지 않습니다.
+ */
+class OrderAct {
+  /**
+   * 1. 헬퍼: 메뉴 데이터(_menuDataCatalog)로부터
+   * ID-이름/가격 룩업 테이블을 생성합니다.
+   * (SetOption.buildItemPriceLookup와 동일한 기능)
+   * @param {object} catalog - _menuDataCatalog 객체
+   * @returns {object} { id: { name, price } } 형태의 룩업 객체
+   */
+  static buildItemPriceLookup(catalog) {
+    const lookup = {};
+    if (!catalog) return lookup;
+    
+    Object.values(catalog).forEach((set) => {
+      set.items.forEach((item) => {
+        if (!lookup[item.id]) {
+          lookup[item.id] = { name: item.name, price: item.price };
+        }
+      });
+    });
+    return lookup;
+  }
+
+  /**
+   * 2. 로직: 메뉴 선택 시, 모달에 표시할 데이터와 기본 옵션 맵을 생성합니다.
+   * ('프렌치 디너' 와인 예외 처리 포함)
+   * @param {object} menu - 선택된 원본 메뉴 객체
+   * @returns {object} { selectedMenu: (필터링된 메뉴 객체), options: (옵션 맵) }
+   */
+  static prepareMenuSelection(menu) {
+    let filteredItems = menu.items;
+    
+    // '프렌치 디너' 예외 처리: 와인 필터링
+    if (menu.id === "dnnr_french") {
+      filteredItems = menu.items.filter((it) => !it.name.includes("와인"));
+    }
+
+    // 기본 옵션 수량 맵 생성
+    const optionMap = {};
+    menu.items.forEach((it) => {
+      optionMap[it.id] = (menu.id === "dnnr_french" && it.name.includes("와인")) 
+        ? 0 
+        : it.defaultQuantity;
+    });
+
+    return {
+      selectedMenu: { ...menu, items: filteredItems },
+      options: optionMap
+    };
+  }
+
+  /**
+   * 3. 로직: 장바구니에 아이템을 추가(수정)한 '새로운' 장바구니 배열을 반환합니다.
+   * @param {Array} currentCart - 현재 cart 상태
+   * @param {object} cartItem - 추가(수정)할 아이템
+   * @param {number | null} editingIndex - 수정 중인 아이템의 인덱스
+   * @returns {Array} 새로운 cart 배열
+   */
+  static getCartWithAddedItem(currentCart, cartItem, editingIndex) {
+    if (editingIndex !== null) {
+      // '수정' 모드
+      return currentCart.map((item, idx) => 
+        idx === editingIndex ? cartItem : item
+      );
+    } else {
+      // '추가' 모드
+      return [...currentCart, cartItem];
+    }
+  }
+
+  /**
+   * 4. 로직: 장바구니에서 아이템을 삭제한 '새로운' 장바구니 배열을 반환합니다.
+   * @param {Array} currentCart - 현재 cart 상태
+   * @param {number} indexToDelete - 삭제할 아이템의 인덱스
+   * @returns {Array} 새로운 cart 배열
+   */
+  static getCartWithDeletedItem(currentCart, indexToDelete) {
+    return currentCart.filter((_, idx) => idx !== indexToDelete);
+  }
+
+  /**
+   * 5. 로직: 장바구니 아이템 '수정' 시, 모달에 채워 넣을 상태 데이터를 준비합니다.
+   * @param {object} itemToEdit - 수정할 cart 아이템
+   * @param {object} menuAndServeInstance - get() 메서드를 포함한 인스턴스
+   * @returns {object} { selectedMenu, options, servingStyleId }
+   */
+  static prepareEditState(itemToEdit, menuAndServeInstance) {
+    const menuData = menuAndServeInstance.get(itemToEdit.menuId);
+
+    if (!menuData) {
+      console.warn("prepareEditState: 메뉴 데이터를 찾지 못했습니다.", itemToEdit.menuId);
+      // 데이터가 없어도 모달을 열기 위한 플레이스홀더 데이터 반환
+      const placeholderMenu = {
+        id: itemToEdit.menuId,
+        name: itemToEdit.menuId || "알 수 없는 메뉴",
+        items: [],
+      };
+      return {
+        selectedMenu: placeholderMenu,
+        options: itemToEdit.options || {},
+        servingStyleId: itemToEdit.servingStyleId || ""
+      };
+    }
+
+    // '프렌치 디너' 예외 처리를 다시 적용하여 모달에 표시
+    let filteredItems = menuData.items;
+    if (itemToEdit.menuId === "dnnr_french") {
+      filteredItems = menuData.items.filter((it) => !it.name.includes("와인"));
+    }
+    const menuDataForModal = { ...menuData, items: filteredItems };
+
+    return {
+      selectedMenu: menuDataForModal,
+      options: itemToEdit.options,
+      servingStyleId: itemToEdit.servingStyleId
+    };
+  }
+
+  /**
+   * 6. 로직: 'PurchasePage'(장바구니)에 표시할 모든 데이터를 계산합니다.
+   * 복잡한 계산, 필터링, 가격 합산을 모두 처리합니다.
+   * @param {Array} cart - 현재 cart 상태
+   * @param {object} menuAndServeInstance - get() 메서드를 포함한 인스턴스
+   * @param {object} itemPriceLookup - 가격 룩업 테이블
+   * @returns {object} { displayItems: (렌더링용 배열), grandTotal: (총합계) }
+   */
+  static calculatePurchasePageData(cart, menuAndServeInstance, itemPriceLookup) {
+    let grandTotal = 0;
+
+    const displayItems = cart.map((item, idx) => {
+      const menuData = menuAndServeInstance.get(item.menuId);
+      const serviceData = menuAndServeInstance.get(item.servingStyleId);
+
+      if (!menuData || !serviceData) {
+        return { key: idx, isValid: false };
+      }
+
+      let setTotalPrice = 0;
+      const isFrenchDinner = item.menuId === "dnnr_french";
+
+      // 메뉴 아이템 목록 계산
+      const menuItemsList = Object.entries(item.options)
+        .map(([id, qty]) => {
+          if (qty === 0) return null;
+          const itemInfo = itemPriceLookup[id] || { name: id, price: 0 };
+          const itemTotal = itemInfo.price * qty;
+          setTotalPrice += itemTotal;
+          return {
+            id,
+            text: `${itemInfo.name}: ${itemInfo.price.toLocaleString()}원 x ${qty} = ${itemTotal.toLocaleString()}원`
+          };
+        })
+        .filter(Boolean); // null 제거
+
+      // 서비스 아이템 목록 계산 ('프렌치 디너' 와인잔 예외 처리)
+      const serviceItemsList = serviceData.items
+        .map((serviceItem) => {
+          const isWineGlass = ["svc_plastic_wine_glass", "svc_glass_wine_glass"].includes(serviceItem.id);
+          const qty = (isFrenchDinner && isWineGlass) ? 0 : serviceItem.defaultQuantity;
+          
+          if (qty === 0) return null;
+          
+          const itemInfo = itemPriceLookup[serviceItem.id] || { name: serviceItem.id, price: 0 };
+          const itemTotal = itemInfo.price * qty;
+          setTotalPrice += itemTotal;
+          return {
+            id: serviceItem.id,
+            text: `${itemInfo.name}: ${itemInfo.price.toLocaleString()}원 x ${qty} = ${itemTotal.toLocaleString()}원`
+          };
+        })
+        .filter(Boolean); // null 제거
+
+      grandTotal += setTotalPrice;
+
+      return {
+        key: idx,
+        isValid: true,
+        menuName: menuData.name,
+        serviceName: serviceData.name,
+        menuItems: menuItemsList,
+        serviceItems: serviceItemsList,
+        setTotal: setTotalPrice
+      };
+    });
+
+    return { displayItems, grandTotal };
+  }
+}
+
+export { QuickMenuOption, PastOrder, CustomerOrderTask, SetOption, OrderAct };
