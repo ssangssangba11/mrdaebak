@@ -1,0 +1,102 @@
+채택 db 1
+
+CREATE TABLE Items (
+    item_id VARCHAR(50) PRIMARY KEY, -- 'steak'
+    name VARCHAR(100) NOT NULL,     -- '스테이크'
+    unit_price NUMERIC(10, 2) NOT NULL -- 45000 (아이템 1개당 단가. 추가 시 이 가격이 적용됩니다)
+);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-- 1. 제품 (Products) 테이블
+-- 'dnnr_valentine', 'srv_simple' 등 모든 메뉴와 서비스의 정의를 저장합니다.
+-- 이것이 '메뉴판'의 최상위 항목입니다.
+CREATE TABLE Products (
+    product_id VARCHAR(50) PRIMARY KEY, -- 'dnnr_valentine'
+    name VARCHAR(100) NOT NULL,        -- '발렌타인 디너'
+    type VARCHAR(10) NOT NULL,         -- 'menu' 또는 'service'
+    base_price NUMERIC(10, 2) NOT NULL, -- 95000 (세트/서비스의 기본 가격)
+    image_url TEXT
+);
+
+-- 2. 개별 아이템 (Items) 테이블
+-- 'steak', 'napkin', 'plastic_plate' 등 모든 구성품의 단가와 정보를 저장합니다.
+-- 중복을 피하기 위한 마스터 데이터입니다.
+CREATE TABLE Items (
+    item_id VARCHAR(50) PRIMARY KEY, -- 'steak'
+    name VARCHAR(100) NOT NULL,     -- '스테이크'
+    unit_price NUMERIC(10, 2) NOT NULL -- 45000 (아이템 1개당 단가. 추가 시 이 가격이 적용됩니다)
+);
+
+-- 3. 제품 구성 (Product_Items) 테이블
+-- 어떤 제품(Products)이 어떤 아이템(Items)을 '기본'으로 몇 개 포함하는지 정의합니다.
+-- (Junction Table)
+CREATE TABLE Product_Items (
+    product_id VARCHAR(50) REFERENCES Products(product_id),
+    item_id VARCHAR(50) REFERENCES Items(item_id),
+    default_quantity INT NOT NULL, -- 1, 4 등
+    PRIMARY KEY (product_id, item_id) -- 두 ID의 조합은 고유해야 함
+);
+
+-- 4. 주문 (Orders) 테이블
+-- 사용자의 최종 주문서('setop') 그 자체를 나타냅니다.
+-- 결제 정보, 고객 정보, 총액 등이 포함됩니다.
+CREATE TABLE Orders (
+    order_id SERIAL PRIMARY KEY, -- 주문 번호 (자동 증가)
+    customer_name VARCHAR(100),  -- paymentData.name
+    customer_address TEXT,       -- paymentData.address
+    -- (결제 정보는 민감하므로 별도 테이블로 분리하거나 PG사 ID만 저장하는 것을 권장)
+    -- credit_card_info TEXT,
+    order_timestamp TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    total_price NUMERIC(10, 2) NOT NULL,
+    payment_status VARCHAR(20) DEFAULT 'pending' -- 'pending', 'completed', 'failed'
+);
+
+-- 5. 주문 세트 (Order_Sets) 테이블
+-- 고객이 요청한 'menu' (dnnr + service 세트) 개념을 저장합니다.
+-- 하나의 'Orders'(setop)는 여러 개의 'Order_Sets'(menu)를 가질 수 있습니다.
+CREATE TABLE Order_Sets (
+    order_set_id SERIAL PRIMARY KEY,
+    order_id INT NOT NULL REFERENCES Orders(order_id),
+    
+    -- 고객이 선택한 메뉴(dnnr_)와 서비스(srv_)
+    menu_product_id VARCHAR(50) NOT NULL REFERENCES Products(product_id),
+    service_product_id VARCHAR(50) NOT NULL REFERENCES Products(product_id),
+
+    -- 이 세트의 기본 가격 (예: 발렌타인 95000 + 디럭스 18000 = 113000)
+    set_base_price NUMERIC(10, 2) NOT NULL
+);
+
+-- 6. 주문 아이템 조정 (Order_Item_Adjustments) 테이블
+-- 고객이 'Order_Sets'에서 기본 수량(default_quantity)을 '초과'하거나 '미달'하게
+-- 조정한 내역을 저장합니다. (예: 스테이크 1개 -> 2개로 변경)
+CREATE TABLE Order_Item_Adjustments (
+    adjustment_id SERIAL PRIMARY KEY,
+    order_set_id INT NOT NULL REFERENCES Order_Sets(order_set_id),
+    item_id VARCHAR(50) NOT NULL REFERENCES Items(item_id),
+    
+    -- 고객이 '최종' 선택한 수량 (예: 스테이크 2개)
+    selected_quantity INT NOT NULL, 
+    
+    -- 이 조정으로 인해 발생한 '추가' 금액 
+    -- (예: (2 - 1) * 45000 = 45000)
+    -- (수량이 줄면 마이너스가 될 수도 있음)
+    adjustment_price NUMERIC(10, 2) NOT NULL 
+);
