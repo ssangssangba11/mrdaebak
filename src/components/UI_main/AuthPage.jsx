@@ -1,7 +1,7 @@
 // src/pages/AuthPage.jsx
 import { useState, useEffect } from "react";
-import { supabase } from "../lib/supabaseClient";
-import { useAuth } from "../context/AuthContext";
+import { supabase } from "../../lib/supabaseClient";
+import { useAuth } from "../../context/AuthContext";
 import { useNavigate } from "react-router-dom";
 
 export default function AuthPage() {
@@ -108,7 +108,7 @@ export default function AuthPage() {
       <div style={{ padding: 20 }}>
         <h2>로그인됨 (고객)</h2>
         <p>UID: {user.id}</p>
-        <button onClick={() => navigate("/")}>과거 주문 내역</button>
+        <button onClick={() => navigate("/past-orders")}>과거 주문 내역</button>
         <button onClick={() => navigate("/order")} style={{ marginLeft: 8 }}>
           주문하기
         </button>
