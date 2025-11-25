@@ -1,126 +1,142 @@
 // src/components/UI_Customer/PastOrderPage.jsx
-import { useEffect, useState } from "react";
+
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../../lib/supabaseClient";
 import { useAuth } from "../../context/AuthContext";
 
+// 과거 주문 내역 페이지
 export default function PastOrderPage() {
-  const { user } = useAuth();
+  const { user } = useAuth(); // 지금은 필터에 안 쓰지만, 나중을 위해 남겨둠
   const navigate = useNavigate();
+
   const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState("");
 
+  // 주문 목록 불러오기
   const fetchOrders = async () => {
-    if (!user) return;
-    setLoading(true);
-    setMessage("");
+    console.log("== 과거 주문 조회 시작 ==");
 
-    const { data, error } = await supabase
-      .from("orders")
-      .select("*")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false });
+    try {
+      setLoading(true);
+      setErrorMsg("");
 
-    if (error) {
-      console.error("과거 주문 조회 에러:", error);
-      setMessage("주문 내역을 불러오는 중 오류가 발생했습니다.");
-    } else {
-      setOrders(data || []);
-      if (!data || data.length === 0) {
-        setMessage("과거 주문 내역이 없습니다.");
+      // ⚠️ orders 테이블에는 user_id 컬럼이 없으므로
+      //    그냥 전체 주문을 가져온다. (팀 과제면 이 부분은 팀이랑 상의)
+      const { data, error } = await supabase
+        .from("orders")
+        .select("order_id, order_date, setop_data, payment_success, order_status")
+        .order("order_date", { ascending: false });
+
+      console.log("select 결과:", { data, error });
+
+      if (error) {
+        console.error("주문 조회 에러:", error);
+        setErrorMsg("주문 내역을 불러오는 중 오류가 발생했습니다.");
+        return;
       }
+
+      // setop_data(jsonb) 안에 들어있는 menu / deliveryInfo 꺼내서
+      // 화면에서 쓰기 좋게 가공
+      const mapped =
+        (data ?? []).map((row) => {
+          const json = row.setop_data || {};
+          const menuArr = json.menu || [];
+          const deliveryInfo = json.deliveryInfo || {};
+
+          const menuSummary = menuArr
+            .map(
+              (m) =>
+                `${m.serviceName ?? ""} - ${m.menuName ?? ""} (${m.options ?? ""})`
+            )
+            .join(" / ");
+
+          return {
+            id: row.order_id,
+            orderDate: row.order_date,
+            paymentSuccess: row.payment_success,
+            orderStatus: row.order_status,
+            menuSummary,
+            deliveryName: deliveryInfo.name || "",
+            deliveryAddress: deliveryInfo.address || "",
+          };
+        });
+
+      setOrders(mapped);
+    } catch (err) {
+      console.error("주문 조회 중 예외 발생:", err);
+      setErrorMsg("주문 내역을 불러오는 중 오류가 발생했습니다.");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   useEffect(() => {
     fetchOrders();
-  }, [user]);
-
-  if (!user) {
-    // 혹시 로그아웃 상태에서 들어오면 로그인 페이지로
-    navigate("/");
-    return null;
-  }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
-    <div style={{ padding: 20 }}>
+    <div style={{ padding: "20px" }}>
       <h1>과거 주문 내역</h1>
 
-      {/* ✅ 여기 상단에 메인/주문하기 버튼 추가 */}
-      <div style={{ marginBottom: 12 }}>
-        <button onClick={() => navigate("/")}>메인으로</button>
-        <button
-          style={{ marginLeft: 8 }}
-          onClick={() => navigate("/order")}
-        >
-          주문하기
-        </button>
-        <button
-          style={{ marginLeft: 8 }}
-          onClick={fetchOrders}
-        >
-          새로고침
-        </button>
+      {/* 상단 버튼들 */}
+      <div style={{ marginBottom: "16px" }}>
+        <button onClick={() => navigate("/")}>메인으로</button>{" "}
+        <button onClick={() => navigate("/order")}>주문하기</button>{" "}
+        <button onClick={fetchOrders}>새로고침</button>
       </div>
 
-      {loading && <p>불러오는 중...</p>}
-      {message && <p>{message}</p>}
+      {/* 상태 표시 */}
+      {loading && <p>주문 내역을 불러오는 중입니다...</p>}
+      {!loading && errorMsg && (
+        <p style={{ color: "red" }}>{errorMsg}</p>
+      )}
+      {!loading && !errorMsg && orders.length === 0 && (
+        <p>주문 내역이 없습니다.</p>
+      )}
 
-      {orders.map((order) => {
-        const setop = order.setop_data || {};
-        const orderedSet = setop.ordered_set || [];
-        const deliveryInfo = setop.delivery_info || {};
-        const totalPrice = setop.total_price ?? 0;
-
-        return (
-          <div
-            key={order.id}
-            style={{
-              border: "1px solid #ccc",
-              borderRadius: 4,
-              padding: 12,
-              marginBottom: 16,
-            }}
-          >
-            <p>
-              <strong>주문 ID:</strong> {order.id}
-            </p>
-            <p>
-              <strong>주문 일시:</strong>{" "}
-              {new Date(order.created_at).toLocaleString()}
-            </p>
-            <p>
-              <strong>주문 상태:</strong> {order.order_status}
-            </p>
-            <p>
-              <strong>총 금액:</strong> {totalPrice}원
-            </p>
-
-            <p>
-              <strong>배송지:</strong> {deliveryInfo.address || "-"}
-            </p>
-            <p>
-              <strong>수령인:</strong> {deliveryInfo.name || "-"}
-            </p>
-            <p>
-              <strong>연락처:</strong> {deliveryInfo.phone || "-"}
-            </p>
-
-            <p>
-              <strong>주문한 세트:</strong>
-            </p>
-            <ul>
-              {orderedSet.map((item, idx) => (
-                <li key={idx}>
-                  {item.setName} + {item.serveName} = {item.price}원
-                </li>
-              ))}
-            </ul>
-          </div>
-        );
-      })}
+      {/* 주문 리스트 */}
+      {!loading && !errorMsg && orders.length > 0 && (
+        <ul style={{ listStyle: "none", padding: 0 }}>
+          {orders.map((order) => (
+            <li
+              key={order.id}
+              style={{
+                border: "1px solid #ccc",
+                borderRadius: "8px",
+                padding: "12px",
+                marginBottom: "12px",
+              }}
+            >
+              <div>
+                <strong>주문번호:</strong> {order.id}
+              </div>
+              <div>
+                <strong>주문시간:</strong>{" "}
+                {order.orderDate
+                  ? new Date(order.orderDate).toLocaleString("ko-KR")
+                  : "-"}
+              </div>
+              <div>
+                <strong>수령인 / 주소:</strong>{" "}
+                {order.deliveryName} / {order.deliveryAddress}
+              </div>
+              <div>
+                <strong>메뉴:</strong> {order.menuSummary}
+              </div>
+              <div>
+                <strong>결제 결과:</strong>{" "}
+                {order.paymentSuccess ? "결제 성공" : "결제 실패"}
+              </div>
+              <div>
+                <strong>주문 상태:</strong> {order.orderStatus}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
