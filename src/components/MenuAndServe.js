@@ -86,7 +86,7 @@ export const _menuDataCatalog = {
     type: "service",
     price: 58000,
     items: [
-      { id: "svc_vase_flowers", name: "작은 꽃병(꽃들포함)", defaultQuantity: 1, price: 25000 },
+      { id: "svc_vase_flowers", name: "작은 꽃병", defaultQuantity: 1, price: 25000 },
       { id: "svc_ceramic_plate", name: "도자기 접시", defaultQuantity: 1, price: 5000 },
       { id: "svc_ceramic_cup", name: "도자기 컵", defaultQuantity: 1, price: 5000 },
       { id: "svc_linen_napkin", name: "린넨 냅킨", defaultQuantity: 1, price: 3000 },

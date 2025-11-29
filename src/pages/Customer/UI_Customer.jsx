@@ -713,9 +713,9 @@ export function ShowPastOrder() {
               onClick={() => handleReorderClick(order)}
               title="이 주문 그대로 다시 담기"
             >
-              {/* 1. created_at 표시 */}
+              {/* 1. order_date 표시 */}
               <span style={showpastorder_styles.dateText}>
-                {new Date(order.created_at).toLocaleString('ko-KR')}
+                {new Date(order.order_date).toLocaleString('ko-KR')}
               </span>
               
               {/* 2. ✅ [수정] setop_data.menu 미리보기 */}
@@ -886,7 +886,7 @@ export function NowOrder() {
           <div key={order.order_id} style={noworder_ui_styles.orderCard}>
             <div style={noworder_ui_styles.orderHeader}>
               <strong>주문 번호: {order.order_id.substring(0, 8)}...</strong>
-              <span>({new Date(order.created_at).toLocaleString()})</span>
+              <span>({new Date(order.order_date).toLocaleString()})</span>
             </div>
 
             <p style={noworder_ui_styles.statusText}>

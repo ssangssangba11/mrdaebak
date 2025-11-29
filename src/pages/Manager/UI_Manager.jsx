@@ -526,7 +526,7 @@ export function DeliverAct() {
                   'shipping'도 아니고 'delivered'도 아닌 상태 (e.g., 'confirmed')일 때 
                   "배달 시작" 버튼 표시
                 */}
-                {order.order_status !== 'shipping' && order.order_status !== 'delivered' && (
+                {order.order_status == 'confirmed' && (
                   <button
                     style={deliver_ui_styles.startButton}
                     onClick={() => handleStartDelivery(order.order_id)}

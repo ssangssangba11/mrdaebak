@@ -18,9 +18,11 @@ class QuickMenuOption {
     // ... (기존 코드와 동일) ...
     const { data, error } = await this.#supabase
       .from('orders')
-      .select('order_id, created_at, setop_data') 
+      .select('order_id, order_date, setop_data') 
       .eq('order_status', 'completed')
-      .order('created_at', { ascending: false }); 
+      /*.eq('order_status', 'completed')*/
+      /*현재 uuid체크 확인해서 해당 유저의 주문 내역만 가져오게 수정하면 됨*/
+      .order('order_date', { ascending: false }); 
 
     if (error) {
       console.error("Supabase 과거 주문 로드 실패:", error.message);
@@ -218,7 +220,7 @@ class CustomerOrderTask {
       .select("*")
       .in("order_status", ["confirmed", "shipping", "delivered"])
       .eq("got_order", false)
-      .order("created_at", { ascending: false });
+      .order("order_date", { ascending: false });
 
     if (error) console.error("실시간 주문 조회 실패:", error.message);
     return { data, error };
@@ -348,6 +350,16 @@ class SetOption {
    * @param {object} menuAndServeInstance - 메뉴/서비스 인스턴스 (get 메서드 필요)
    * @returns {object} { menu: [...], deliveryInfo: {...} } 형태의 setop 객체
    */
+  /**
+   * 5. 로직: 구매(Purchase)를 위한 최종 'setop' 객체를 생성합니다.
+   * ✅ [수정] 서빙 스타일의 구성품도 options 문자열에 포함시킵니다.
+   */
+  // SetOption.js 내부
+
+  /**
+   * 5. 로직: 구매(Purchase)를 위한 최종 'setop' 객체를 생성합니다.
+   * [수정됨] 서빙 스타일(svc)의 하위 아이템들도 options 문자열에 포함시킵니다.
+  //  */
   static buildPurchaseSetop(
     cart, 
     selectedSource, 
@@ -360,11 +372,53 @@ class SetOption {
     const menu = cart.map(item => {
       const menuData = menuAndServeInstance.get(item.menuId);
       const serviceData = menuAndServeInstance.get(item.servingStyleId);
+      
+      // (1) 사용자가 선택한 옵션(커피, 굽기 등)을 먼저 문자열로 변환
+      let optionsStr = SetOption.renderOptions(item.options, itemPriceLookup);
+
+      // -----------------------------------------------------------
+      // ✅ [로직 1] 서빙 스타일(svc)의 구성품을 문자열에 강제 병합
+      // -----------------------------------------------------------
+      if (serviceData && Array.isArray(serviceData.items)) {
+         const isFrenchDinner = (item.menuId === "dnnr_french");
+         
+         const serviceItemsList = [];
+         
+         serviceData.items.forEach(svcItem => {
+            // 예외처리: 프렌치 디너의 와인잔 제외 로직
+            const isWineGlass = ["svc_plastic_wine_glass", "svc_glass_wine_glass"].includes(svcItem.id);
+            if (isFrenchDinner && isWineGlass) return;
+
+            // 기본 수량이 있는 아이템만 추가
+            if (svcItem.defaultQuantity > 0) {
+                // "이름: 수량" 형태로 생성 (DB 이름과 띄어쓰기 일치 필수)
+                serviceItemsList.push(`${svcItem.name}: ${svcItem.defaultQuantity}`);
+            }
+         });
+
+         // 기존 옵션 문자열 뒤에 이어 붙이기
+         if (serviceItemsList.length > 0) {
+             const serviceStr = serviceItemsList.join(', '); // 구분자 콤마(,)
+             if (optionsStr) {
+                 optionsStr += `, ${serviceStr}`;
+             } else {
+                 optionsStr = serviceStr;
+             }
+         }
+      }
+
+      // -----------------------------------------------------------
+      // ✅ [로직 2] 백엔드 slice(1, -1) 방어용 괄호 씌우기 (핵심 수정)
+      // -----------------------------------------------------------
+      // 문자열이 존재한다면 양옆에 괄호를 씌워 보냅니다.
+      // 예: "커피: 1, 쟁반: 1" -> "(커피: 1, 쟁반: 1)"
+      // 이렇게 해야 백엔드가 괄호만 벗겨내고 알맹이를 온전히 가져갑니다.
+      const finalOptionsStr = optionsStr ? `(${optionsStr})` : "";
+
       return {
         menuName: menuData ? menuData.name : "N/A",
         serviceName: serviceData ? serviceData.name : "N/A",
-        // ✅ [분리] renderOptions 로직 호출
-        options: SetOption.renderOptions(item.options, itemPriceLookup),
+        options: finalOptionsStr, // 괄호가 포함된 최종 문자열 할당
       };
     });
 
@@ -387,6 +441,192 @@ class SetOption {
       deliveryInfo: deliveryInfo
     };
   }
+  // static buildPurchaseSetop(
+  //   cart, 
+  //   selectedSource, 
+  //   defaultInfo, 
+  //   newInfo, 
+  //   itemPriceLookup, 
+  //   menuAndServeInstance
+  // ) {
+  //   // 1. menu 변수 생성
+  //   const menu = cart.map(item => {
+  //     const menuData = menuAndServeInstance.get(item.menuId);
+  //     const serviceData = menuAndServeInstance.get(item.servingStyleId);
+      
+  //     // (1) 사용자가 선택한 옵션(커피, 굽기 등)을 먼저 문자열로 변환
+  //     let optionsStr = SetOption.renderOptions(item.options, itemPriceLookup);
+
+  //     // -----------------------------------------------------------
+  //     // ✅ [추가된 로직] 서빙 스타일(svc)의 구성품을 문자열에 강제 병합
+  //     // -----------------------------------------------------------
+  //     if (serviceData && Array.isArray(serviceData.items)) {
+  //        const isFrenchDinner = (item.menuId === "dnnr_french");
+         
+  //        const serviceItemsList = [];
+         
+  //        serviceData.items.forEach(svcItem => {
+  //           // 예외처리: 프렌치 디너의 와인잔 제외 로직 (OrderAct와 동일하게 적용)
+  //           const isWineGlass = ["svc_plastic_wine_glass", "svc_glass_wine_glass"].includes(svcItem.id);
+  //           if (isFrenchDinner && isWineGlass) return;
+
+  //           // 기본 수량이 있는 아이템만 추가
+  //           if (svcItem.defaultQuantity > 0) {
+  //               // 재고 차감 로직이 인식할 수 있도록 "이름: 수량" 형태로 생성
+  //               // 주의: DB의 재고 이름과 띄어쓰기까지 정확히 일치해야 함
+  //               serviceItemsList.push(`${svcItem.name}: ${svcItem.defaultQuantity}`);
+  //           }
+  //        });
+
+  //        // 기존 옵션 문자열 뒤에 이어 붙이기
+  //        if (serviceItemsList.length > 0) {
+  //            const serviceStr = serviceItemsList.join(', '); // 구분자 콤마(,) 사용
+  //            if (optionsStr) {
+  //                optionsStr += `, ${serviceStr}`;
+  //            } else {
+  //                optionsStr = serviceStr;
+  //            }
+  //        }
+  //     }
+  //     // -----------------------------------------------------------
+
+  //     return {
+  //       menuName: menuData ? menuData.name : "N/A",
+  //       serviceName: serviceData ? serviceData.name : "N/A",
+  //       options: optionsStr, // 여기에 이제 svc 하위 아이템들도 포함됨
+  //     };
+  //   });
+
+  //   // 2. deliveryInfo 변수 생성 (기존 코드 유지)
+  //   const deliveryInfo = {
+  //     address: selectedSource.address === 'default' 
+  //       ? defaultInfo.address 
+  //       : newInfo.address,
+  //     name: selectedSource.name === 'default' 
+  //       ? defaultInfo.name 
+  //       : newInfo.name,
+  //     creditCard: selectedSource.creditCard === 'default' 
+  //       ? defaultInfo.creditCard 
+  //       : newInfo.creditCard,
+  //   };
+
+  //   // 3. setop 변수 반환
+  //   return {
+  //     menu: menu,
+  //     deliveryInfo: deliveryInfo
+  //   };
+  // }
+  // static buildPurchaseSetop(
+  //   cart, 
+  //   selectedSource, 
+  //   defaultInfo, 
+  //   newInfo, 
+  //   itemPriceLookup, 
+  //   menuAndServeInstance
+  // ) {
+  //   // 1. menu 변수 생성
+  //   const menu = cart.map(item => {
+  //     const menuData = menuAndServeInstance.get(item.menuId);
+  //     const serviceData = menuAndServeInstance.get(item.servingStyleId);
+      
+  //     //(1) 유저가 선택한 메뉴 옵션 문자열 생성
+  //     let combinedOptionsStr = SetOption.renderOptions(item.options, itemPriceLookup);
+
+  //     // ✅ (2) [추가된 로직] 서빙 스타일(svc)에 포함된 고정 아이템들을 문자열에 병합
+  //     if (serviceData && Array.isArray(serviceData.items)) {
+  //        // 프렌치 디너인 경우 와인잔 제외 로직 등 예외처리가 필요하다면 여기에 추가 (OrderAct 참조)
+  //        const isFrenchDinner = (item.menuId === "dnnr_french");
+
+  //        const serviceItemsStr = serviceData.items
+  //           .map(svcItem => {
+  //               // 예: 프렌치 디너의 와인잔 예외처리 (OrderAct 로직 반영)
+  //               const isWineGlass = ["svc_plastic_wine_glass", "svc_glass_wine_glass"].includes(svcItem.id);
+  //               if (isFrenchDinner && isWineGlass) return null;
+
+  //               // 수량이 0보다 큰 경우만 문자열로 변환 (기본 수량 사용)
+  //               if (svcItem.defaultQuantity > 0) {
+  //                   return `${svcItem.name}: ${svcItem.defaultQuantity}`;
+  //               }
+  //               return null;
+  //           })
+  //           .filter(Boolean) // null 제거
+  //           .join(', ');
+
+  //        // 기존 옵션 뒤에 서빙 아이템 문자열 이어 붙이기
+  //        if (serviceItemsStr) {
+  //            if (combinedOptionsStr) combinedOptionsStr += ', ';
+  //            combinedOptionsStr += serviceItemsStr;
+  //        }
+  //     }
+
+  //     return {
+  //       menuName: menuData ? menuData.name : "N/A",
+  //       serviceName: serviceData ? serviceData.name : "N/A",
+  //       // ✅ [수정 2] 쉼표 대신 ' | ' 파이프 기호로 결합 (가독성 및 안전성 확보)
+  //       options: optionsList.join(' | '), 
+  //     };
+  //   });
+
+  //   // 2. deliveryInfo 변수 생성 (기존과 동일)
+  //   const deliveryInfo = {
+  //     address: selectedSource.address === 'default' 
+  //       ? defaultInfo.address 
+  //       : newInfo.address,
+  //     name: selectedSource.name === 'default' 
+  //       ? defaultInfo.name 
+  //       : newInfo.name,
+  //     creditCard: selectedSource.creditCard === 'default' 
+  //       ? defaultInfo.creditCard 
+  //       : newInfo.creditCard,
+  //   };
+
+  //   // 3. setop 변수 반환
+  //   return {
+  //     menu: menu,
+  //     deliveryInfo: deliveryInfo
+  //   };
+  // }
+
+
+  // static buildPurchaseSetop(
+  //   cart, 
+  //   selectedSource, 
+  //   defaultInfo, 
+  //   newInfo, 
+  //   itemPriceLookup, 
+  //   menuAndServeInstance
+  // ) {
+  //   // 1. menu 변수 생성
+  //   const menu = cart.map(item => {
+  //     const menuData = menuAndServeInstance.get(item.menuId);
+  //     const serviceData = menuAndServeInstance.get(item.servingStyleId);
+  //     return {
+  //       menuName: menuData ? menuData.name : "N/A",
+  //       serviceName: serviceData ? serviceData.name : "N/A",
+  //       // ✅ [분리] renderOptions 로직 호출
+  //       options: SetOption.renderOptions(item.options, itemPriceLookup),
+  //     };
+  //   });
+
+  //   // 2. deliveryInfo 변수 생성
+  //   const deliveryInfo = {
+  //     address: selectedSource.address === 'default' 
+  //       ? defaultInfo.address 
+  //       : newInfo.address,
+  //     name: selectedSource.name === 'default' 
+  //       ? defaultInfo.name 
+  //       : newInfo.name,
+  //     creditCard: selectedSource.creditCard === 'default' 
+  //       ? defaultInfo.creditCard 
+  //       : newInfo.creditCard,
+  //   };
+
+  //   // 3. setop 변수 반환
+  //   return {
+  //     menu: menu,
+  //     deliveryInfo: deliveryInfo
+  //   };
+  // }
 
   /**
    * 6. 로직: 주문 확인 페이지로 이동합니다.

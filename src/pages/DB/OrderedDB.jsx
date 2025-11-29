@@ -28,7 +28,7 @@ export class OrderService {
         setop_data: setop,
         payment_success: isBuyTrue,
         order_status: orderStatus,
-        created_at: orderDate,
+        order_date: orderDate,
       });
 
     if (error) {
@@ -196,7 +196,7 @@ export class ChefTask {
       .from('orders')
       .select('*')
       .eq('finished_cook', false)
-      .order('created_at', { ascending: true });
+      .order('order_date', { ascending: true });
 
     if (error) {
       console.error("Supabase 주문 조회 실패:", error.message);
@@ -217,7 +217,7 @@ export class ChefTask {
       .update({
         finished_cook: true,
         selected_deliver: driverId,
-        order_status: 'shipping'
+        order_status: 'confirmed'
       })
       .eq('order_id', orderId)
       .select();
@@ -281,7 +281,7 @@ export class DeliverTask {
   /**
    * ✅ [요청사항 반영]
    * 특정 배달원에게 할당된, '아직 배달 완료되지 않은' 주문 목록을
-   * 가장 오래된 순(created_at 오름차순)으로 가져옵니다.
+   * 가장 오래된 순(order_date 오름차순)으로 가져옵니다.
    * (셰프가 요리 완료(finished_cook=true)하고, 배달원(selected_deliver)을 지정한 건)
    *
    * @param {number} driverId - 배달원 ID (smallint)
@@ -292,9 +292,10 @@ export class DeliverTask {
       .select('*') // 모든 컬럼
       .eq('selected_deliver', driverId) // (1) 나에게 배정됨
       .eq('finished_cook', true) // (2) 요리 완료됨
+      //comfirmed, shipping만 보이는 상태.
       .neq('order_status', 'delivered') // (3) '배달 완료'가 아닌 모든 건
-      // .neq('order_status', 'completed') // '수령 완료'도 제외하려면 추가
-      .order('created_at', { ascending: true }); // (4) 오래된 순 정렬
+      .neq('order_status', 'completed') // '수령 완료'도 제외하려면 추가
+      .order('order_date', { ascending: true }); // (4) 오래된 순 정렬
 
     if (error) {
       console.error("Supabase 배달 목록 조회 실패:", error.message);
