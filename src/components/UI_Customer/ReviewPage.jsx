@@ -24,10 +24,10 @@ export default function ReviewPage() {
     try {
       setIsSubmitting(true);
 
-      // 예시: reviews 테이블에 insert
+      // ✅ reviews 테이블에 user_id 포함해서 insert
       const { error } = await supabase.from("reviews").insert({
-        order_id: orderId,
-        user_id: user.id,
+        order_id: orderId, // 주문 ID (uuid 문자열)
+        user_id: user.id,  // 현재 로그인한 유저 ID
         rating,
         content,
       });
@@ -39,7 +39,7 @@ export default function ReviewPage() {
       }
 
       alert("리뷰가 등록되었습니다.");
-      navigate("/");
+      navigate("/my-reviews");
     } catch (err) {
       console.error(err);
       alert("알 수 없는 오류가 발생했습니다.");
@@ -83,8 +83,4 @@ export default function ReviewPage() {
 
         <button type="submit" disabled={isSubmitting}>
           {isSubmitting ? "등록 중..." : "리뷰 등록"}
-        </button>
-      </form>
-    </div>
-  );
-}
+        </butto

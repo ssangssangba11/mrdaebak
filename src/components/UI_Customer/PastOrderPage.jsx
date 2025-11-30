@@ -1,142 +1,173 @@
 // src/components/UI_Customer/PastOrderPage.jsx
-
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../../lib/supabaseClient";
 import { useAuth } from "../../context/AuthContext";
 
-// 과거 주문 내역 페이지
 export default function PastOrderPage() {
-  const { user } = useAuth(); // 지금은 필터에 안 쓰지만, 나중을 위해 남겨둠
+  const { user } = useAuth();
   const navigate = useNavigate();
 
   const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState("");
+  const [myReviews, setMyReviews] = useState([]); // ✅ 내 리뷰들
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
 
-  // 주문 목록 불러오기
-  const fetchOrders = async () => {
-    console.log("== 과거 주문 조회 시작 ==");
+  // 주문 내역 + 내가 쓴 리뷰 불러오기
+  const fetchOrdersAndReviews = async () => {
+    if (!user) return;
+    setLoading(true);
+    setMessage("");
 
     try {
-      setLoading(true);
-      setErrorMsg("");
-
-      // ⚠️ orders 테이블에는 user_id 컬럼이 없으므로
-      //    그냥 전체 주문을 가져온다. (팀 과제면 이 부분은 팀이랑 상의)
-      const { data, error } = await supabase
+      // 1) 주문 목록
+      const { data: ordersData, error: ordersError } = await supabase
         .from("orders")
-        .select("order_id, order_date, setop_data, payment_success, order_status")
+        .select("*")
         .order("order_date", { ascending: false });
 
-      console.log("select 결과:", { data, error });
+      if (ordersError) throw ordersError;
 
-      if (error) {
-        console.error("주문 조회 에러:", error);
-        setErrorMsg("주문 내역을 불러오는 중 오류가 발생했습니다.");
-        return;
-      }
+      // 2) 내가 쓴 리뷰 목록 (order_id만 있으면 됨)
+      const { data: reviewsData, error: reviewsError } = await supabase
+        .from("reviews")
+        .select("id, order_id")
+        .eq("user_id", user.id);
 
-      // setop_data(jsonb) 안에 들어있는 menu / deliveryInfo 꺼내서
-      // 화면에서 쓰기 좋게 가공
-      const mapped =
-        (data ?? []).map((row) => {
-          const json = row.setop_data || {};
-          const menuArr = json.menu || [];
-          const deliveryInfo = json.deliveryInfo || {};
+      if (reviewsError) throw reviewsError;
 
-          const menuSummary = menuArr
-            .map(
-              (m) =>
-                `${m.serviceName ?? ""} - ${m.menuName ?? ""} (${m.options ?? ""})`
-            )
-            .join(" / ");
-
-          return {
-            id: row.order_id,
-            orderDate: row.order_date,
-            paymentSuccess: row.payment_success,
-            orderStatus: row.order_status,
-            menuSummary,
-            deliveryName: deliveryInfo.name || "",
-            deliveryAddress: deliveryInfo.address || "",
-          };
-        });
-
-      setOrders(mapped);
+      setOrders(ordersData || []);
+      setMyReviews(reviewsData || []);
     } catch (err) {
-      console.error("주문 조회 중 예외 발생:", err);
-      setErrorMsg("주문 내역을 불러오는 중 오류가 발생했습니다.");
+      console.error("주문/리뷰 조회 에러:", err);
+      setMessage("주문 내역을 불러오는 중 오류가 발생했습니다.");
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchOrders();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (!user) {
+      setMessage("로그인이 필요합니다.");
+      return;
+    }
+    fetchOrdersAndReviews();
+  }, [user]);
+
+  const formatDate = (iso) => {
+    if (!iso) return "-";
+    const d = new Date(iso);
+    return d.toLocaleString("ko-KR");
+  };
+
+  // setop_data(JSONB)에 들어있는 메뉴 정보 읽기
+  const getMenuText = (row) => {
+    try {
+      if (!row.setop_data) return "메뉴 정보 없음";
+
+      const parsed =
+        typeof row.setop_data === "string"
+          ? JSON.parse(row.setop_data)
+          : row.setop_data;
+
+      // 새 구조: { orderedSet: [...] }
+      if (parsed.orderedSet && Array.isArray(parsed.orderedSet)) {
+        return parsed.orderedSet
+          .map(
+            (item) =>
+              `${item.serveName ?? "서비스"} - ${item.setName ?? "세트"}`
+          )
+          .join(", ");
+      }
+
+      // 예전 구조: { menu: [ { serviceName, menuName, ... } ] }
+      if (parsed.menu && Array.isArray(parsed.menu)) {
+        return parsed.menu
+          .map(
+            (m) => `${m.serviceName ?? "서비스"} - ${m.menuName ?? "메뉴"}`
+          )
+          .join(", ");
+      }
+
+      // 그 외 구조면 그냥 JSON 문자열로 표시
+      return JSON.stringify(parsed);
+    } catch (e) {
+      console.error("메뉴 파싱 에러:", e);
+      return "메뉴 정보 오류";
+    }
+  };
+
+  // 특정 주문에 대해 내가 이미 리뷰를 썼는지 체크
+  const hasMyReviewForOrder = (orderId) => {
+    if (!orderId) return false;
+    return myReviews.some((r) => r.order_id === orderId);
+  };
 
   return (
-    <div style={{ padding: "20px" }}>
-      <h1>과거 주문 내역</h1>
+    <div style={{ padding: 20 }}>
+      <h1>과거 주문 내역 / 내가 쓴 리뷰</h1>
 
-      {/* 상단 버튼들 */}
-      <div style={{ marginBottom: "16px" }}>
-        <button onClick={() => navigate("/")}>메인으로</button>{" "}
-        <button onClick={() => navigate("/order")}>주문하기</button>{" "}
-        <button onClick={fetchOrders}>새로고침</button>
+      <div style={{ marginBottom: 16 }}>
+        <button onClick={() => navigate("/")}>메인으로</button>
+        <button
+          onClick={() => navigate("/order")}
+          style={{ marginLeft: 8 }}
+        >
+          주문하기
+        </button>
+        <button
+          onClick={fetchOrdersAndReviews}
+          style={{ marginLeft: 8 }}
+        >
+          주문 내역 새로고침
+        </button>
+        <button
+          onClick={() => navigate("/my-reviews")}
+          style={{ marginLeft: 8 }}
+        >
+          내가 쓴 리뷰 보기
+        </button>
       </div>
 
-      {/* 상태 표시 */}
+      <h2>주문 내역</h2>
+
       {loading && <p>주문 내역을 불러오는 중입니다...</p>}
-      {!loading && errorMsg && (
-        <p style={{ color: "red" }}>{errorMsg}</p>
-      )}
-      {!loading && !errorMsg && orders.length === 0 && (
+      {message && <p>{message}</p>}
+
+      {!loading && !message && orders.length === 0 && (
         <p>주문 내역이 없습니다.</p>
       )}
 
-      {/* 주문 리스트 */}
-      {!loading && !errorMsg && orders.length > 0 && (
-        <ul style={{ listStyle: "none", padding: 0 }}>
-          {orders.map((order) => (
-            <li
-              key={order.id}
-              style={{
-                border: "1px solid #ccc",
-                borderRadius: "8px",
-                padding: "12px",
-                marginBottom: "12px",
-              }}
-            >
-              <div>
-                <strong>주문번호:</strong> {order.id}
-              </div>
-              <div>
-                <strong>주문시간:</strong>{" "}
-                {order.orderDate
-                  ? new Date(order.orderDate).toLocaleString("ko-KR")
-                  : "-"}
-              </div>
-              <div>
-                <strong>수령인 / 주소:</strong>{" "}
-                {order.deliveryName} / {order.deliveryAddress}
-              </div>
-              <div>
-                <strong>메뉴:</strong> {order.menuSummary}
-              </div>
-              <div>
-                <strong>결제 결과:</strong>{" "}
-                {order.paymentSuccess ? "결제 성공" : "결제 실패"}
-              </div>
-              <div>
-                <strong>주문 상태:</strong> {order.orderStatus}
-              </div>
+      <ul>
+        {orders.map((order) => {
+          const orderKey = order.order_id ?? order.id; // PK가 order_id든 id든 대응
+          const alreadyReviewed = hasMyReviewForOrder(orderKey);
+
+          return (
+            <li key={orderKey} style={{ marginBottom: 24 }}>
+              <p>주문 ID: {orderKey}</p>
+              <p>주문일시: {formatDate(order.order_date || order.created_at)}</p>
+              <p>결제 성공 여부: {order.payment_success ? "성공" : "실패"}</p>
+              <p>주문 상태: {order.order_status}</p>
+              <p>메뉴: {getMenuText(order)}</p>
+
+              {/* 🔻 여기서 리뷰 여부에 따라 분기 */}
+              {alreadyReviewed ? (
+                <p style={{ marginTop: 8, fontWeight: "bold" }}>
+                  이미 리뷰 작성됨
+                </p>
+              ) : (
+                <button
+                  style={{ marginTop: 8 }}
+                  onClick={() => navigate(`/review/${orderKey}`)}
+                >
+                  리뷰 쓰기
+                </button>
+              )}
             </li>
-          ))}
-        </ul>
-      )}
+          );
+        })}
+      </ul>
     </div>
   );
 }

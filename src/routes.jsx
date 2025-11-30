@@ -6,6 +6,7 @@ import OrderPage from "./components/UI_Customer/OrderPage.jsx";
 import BuyPage from "./components/UI_Customer/BuyPage.jsx";
 import PastOrderPage from "./components/UI_Customer/PastOrderPage.jsx";
 import ReviewPage from "./components/UI_Customer/ReviewPage.jsx";
+import MyReviewsPage from "./components/UI_Customer/MyReviewsPage.jsx"; // ✅ 추가
 import RequireAuth from "./components/RequireAuth";
 
 export default function RoutesComponent() {
@@ -49,6 +50,16 @@ export default function RoutesComponent() {
         element={
           <RequireAuth>
             <ReviewPage />
+          </RequireAuth>
+        }
+      />
+
+      {/* ✅ 내가 쓴 리뷰 목록 페이지 */}
+      <Route
+        path="/my-reviews"
+        element={
+          <RequireAuth>
+            <MyReviewsPage />
           </RequireAuth>
         }
       />
