@@ -2,12 +2,14 @@
 // import NowOrder from './NowOrder';
 // import PastOrder from './PastOrder';
 import React, { useState, useMemo, useEffect, useRef } from "react";
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { supabase } from "../../Server";
 import menuAndServeInstance, { _menuDataCatalog } from '../../components/MenuAndServe.js';
 import { QuickMenuOption, PastOrder, CustomerOrderTask, SetOption, OrderAct } from "./Platform.js";
 import { OrderService, getStatusText } from "../DB/OrderedDB.jsx"
 import { v4 as uuidv4 } from 'uuid'; 
+import { useAuth } from "../DB/CustomerDB.jsx";
+
 
 
 // ✅ [수정] 
@@ -15,6 +17,7 @@ import { v4 as uuidv4 } from 'uuid';
 // (경로는 실제 파일 위치에 맞게 조절하세요. 예: './service/MenuAndServe.js')
 export function CustomerUI() {
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   return (
     <div>
@@ -642,6 +645,7 @@ export function ShowSetOption() {
 export function ShowPastOrder() {
   const [pastOrders, setPastOrders] = useState([]);
   // ... (isLoading, error, navigate, quickMenu - 기존과 동일) ...
+  const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const navigate = useNavigate();
@@ -656,19 +660,29 @@ export function ShowPastOrder() {
   }, []); // _menuDataCatalog가 동적 데이터라면 의존성 배열에 추가해야 함
 
   useEffect(() => {
-    // ... (기존 코드와 동일) ...
-    async function loadData() {
-      setIsLoading(true);
-      const { data, error } = await quickMenu.load_past_ordered();
-      if (error) {
-        setError(error.message);
-      } else {
-        setPastOrders(data || []);
+      async function loadData() {
+        // 유저 정보가 없으면 로딩할 필요 없음 (혹은 빈 값 처리)
+        if (!user) return; 
+
+        setIsLoading(true);
+
+        // 1. user.id를 인자로 넘겨줍니다.
+        const { data, error } = await quickMenu.load_past_ordered(user.id);
+
+        // 2. 변수가 선언된 스코프 안에서 바로 처리합니다.
+        if (error) {
+          setError(error.message);
+        } else {
+          setPastOrders(data || []);
+        }
+        
+        setIsLoading(false);
       }
-      setIsLoading(false);
-    }
-    loadData();
-  }, [quickMenu]); 
+
+      loadData();
+      
+      // [중요] user가 로그인/로그아웃 되거나 변경될 때 다시 실행되도록 의존성 배열에 user를 추가해야 합니다.
+    }, [quickMenu, user]);
 
   /**
    * '다시 담기' 버튼 클릭 핸들러
@@ -822,8 +836,10 @@ const showpastorder_styles = {
 // 3. NowOrder 컴포넌트
 // ================================================================
 export function NowOrder() {
+  const navigate = useNavigate();
   const location = useLocation();
   const { setop, isBuyTrue } = location.state || {};
+  const { user } = useAuth();
   const localCart = setop?.cart || []; // ✅ navigate에서 온 로컬 주문 데이터
 
   const [currentOrders, setCurrentOrders] = useState([]);
@@ -849,6 +865,8 @@ export function NowOrder() {
     else {
       setCurrentOrders((prev) => prev.filter((o) => o.order_id !== orderId));
       console.log("수령 확인 완료:", updatedOrder);
+      //수령확인 시 상우님이 만든 리뷰페이지로 라우팅됨.
+      navigate(`/review/${orderId}`);
     }
   };
 
@@ -910,7 +928,7 @@ export function NowOrder() {
             {order.order_status === "delivered" && (
               <button
                 style={noworder_ui_styles.confirmButton}
-                onClick={() => handleConfirmReceipt(order.order_id)}
+                onClick={() => handleConfirmReceipt(order.order_id, user.id)}
               >
                 수령 확인
               </button>
@@ -977,7 +995,7 @@ const noworder_ui_styles = {
 export function Order() {
   const location = useLocation();
   const navigate = useNavigate();
-
+  const { user } = useAuth();
   const { setop, isBuyTrue } = location.state || {};
 
   const [orderId, setOrderId] = useState(null);
@@ -1002,6 +1020,13 @@ export function Order() {
       return;
     }
 
+    // ✅ [수정 포인트 1] 유저 정보가 로드될 때까지 기다립니다.
+    // user가 없으면 여기서 멈추고, 아래 의존성 배열 덕분에 user가 로드되면 다시 실행됩니다.
+    if (!user) {
+      console.log("유저 정보 로딩 대기 중...");
+      return; 
+    }
+
     // 2. StrictMode 게이트 (기존과 동일)
     if (hasRun.current) {
       console.warn("useEffect가 두 번째 실행되었습니다. 주문 저장을 건너뜁니다.");
@@ -1019,13 +1044,15 @@ export function Order() {
     // ✅ [수정] Supabase에 주문 전송 (Async IIFE 방식)
     const saveOrderToDb = async () => {
       try {
+        console.log("주문 저장 시작 (User ID):", user.id); // 디버깅용 로그
         // 3a. 분리된 '클래스'의 '메서드'를 호출합니다.
         const { error: dbError } = await orderService.createOrder(
           newOrderId,
           setop,
           isBuyTrue,
           initialStatus,
-          newOrderDate
+          newOrderDate,
+          user ? user.id : null
         );
 
         // 3b. 클래스가 반환한 '결과(dbError)'를 바탕으로
@@ -1073,6 +1100,91 @@ export function Order() {
       >
         홈으로 돌아가기
       </button>
+    </div>
+  );
+}
+
+export function ReviewPage() {
+  const { orderId } = useParams();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
+  const [rating, setRating] = useState(5);
+  const [content, setContent] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!user) {
+      alert("로그인이 필요합니다.");
+      navigate("/auth");
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+
+      // 예시: reviews 테이블에 insert
+      const { error } = await supabase.from("reviews").insert({
+        order_id: orderId,
+        id: user.id,
+        rating,
+        content,
+      });
+
+      if (error) {
+        console.error(error);
+        alert("리뷰 저장 중 오류가 발생했습니다.");
+        return;
+      }
+
+      alert("리뷰가 등록되었습니다.");
+      navigate("/");
+    } catch (err) {
+      console.error(err);
+      alert("알 수 없는 오류가 발생했습니다.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div style={{ padding: "24px" }}>
+      <h1>리뷰 작성 (주문 ID: {orderId})</h1>
+
+      <form onSubmit={handleSubmit}>
+        <section style={{ marginBottom: "12px" }}>
+          <label>
+            평점:
+            <select
+              value={rating}
+              onChange={(e) => setRating(Number(e.target.value))}
+              style={{ marginLeft: "8px" }}
+            >
+              {[5, 4, 3, 2, 1].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+        </section>
+
+        <section style={{ marginBottom: "12px" }}>
+          <textarea
+            rows={4}
+            style={{ width: "100%" }}
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            placeholder="리뷰 내용을 적어 주세요."
+            required
+          />
+        </section>
+
+        <button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? "등록 중..." : "리뷰 등록"}
+        </button>
+      </form>
     </div>
   );
 }

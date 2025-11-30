@@ -12,12 +12,13 @@ export class OrderService {
    * @param {object} setop 
    * @param {boolean} isBuyTrue 
    * @param {string} orderStatus 
-   * @param {string} orderDate 
+   * @param {string} orderDate
+
    * @returns {Promise<{ error: object | null }>} - Supabase 응답 결과
    */
-  async createOrder(orderId, setop, isBuyTrue, orderStatus, orderDate) {
+  async createOrder(orderId, setop, isBuyTrue, orderStatus, orderDate, userId) {
     console.log("Supabase에 주문 저장 시도:", orderId);
-
+    console.log("저장할 유저 ID:", userId); // 디버깅용 로그 추가
     // [중요]
     // 이 함수는 React의 상태(setError, setIsLoading 등)를 직접 조작하지 않습니다.
     // 오직 DB 작업을 수행하고 그 결과를 '반환'합니다.
@@ -29,6 +30,7 @@ export class OrderService {
         payment_success: isBuyTrue,
         order_status: orderStatus,
         order_date: orderDate,
+        id: userId //유저아이디임. 상우님 변수명인 id와 통일함.
       });
 
     if (error) {

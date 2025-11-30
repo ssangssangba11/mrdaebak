@@ -14,12 +14,18 @@ class QuickMenuOption {
    * ✅ [요청 함수: load_past_ordered]
    * 'completed' 상태인 과거 주문 이력을 DB에서 소환합니다.
    */
-  async load_past_ordered() {
+  async load_past_ordered(userId) {
     // ... (기존 코드와 동일) ...
+    if (!userId) {
+        console.error("유저 ID가 없습니다.");
+        return { data: null, error: "User ID missing" };
+    }
+    
     const { data, error } = await this.#supabase
       .from('orders')
       .select('order_id, order_date, setop_data') 
       .eq('order_status', 'completed')
+      .eq('id', userId)
       /*.eq('order_status', 'completed')*/
       /*현재 uuid체크 확인해서 해당 유저의 주문 내역만 가져오게 수정하면 됨*/
       .order('order_date', { ascending: false }); 
@@ -226,11 +232,12 @@ class CustomerOrderTask {
     return { data, error };
   }
 
-  async confirmReceipt(orderId) {
+  async confirmReceipt(orderId, userId) {
     const { data, error } = await this.#supabase
       .from("orders")
       .update({
         got_order: true,
+        id: userId,
         order_status: "completed",
       })
       .eq("order_id", orderId)
