@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>주문 요약</title>
+    <style>
+        body { 
+            font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; 
+            background-color: #f8f9fa;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: auto;
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        h1, h2 {
+            text-align: center;
+            color: #007bff;
+        }
+        #finalOrder {
+            background-color: #e9ecef;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+        .history-log {
+            border: 1px solid #ddd;
+            padding: 20px;
+            border-radius: 8px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .message {
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            border-radius: 15px;
+            max-width: 80%;
+            word-wrap: break-word;
+        }
+        .assistant-message {
+            background-color: #f1f1f1;
+            text-align: left;
+        }
+        .user-message {
+            background-color: #dcf8c6;
+            margin-left: auto;
+            text-align: right;
+        }
+        p {
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>주문 요약</h1>
+        <h2>최종 주문 내역</h2>
+        <div id="finalOrder">
+            <p>주문 내역을 분석 중입니다...</p>
+        </div>
+        
+        <h2>전체 대화 기록</h2>
+        <div id="historyContainer" class="history-log"></div>
+    </div>
+
+    <script>
+        window.onload = function() {
+            const historyContainer = document.getElementById('historyContainer');
+            const finalOrderContainer = document.getElementById('finalOrder');
+
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const historyParam = params.get('history');
+
+                if (!historyParam) {
+                    throw new Error("대화 기록을 찾을 수 없습니다.");
+                }
+
+                const conversationHistory = JSON.parse(decodeURIComponent(historyParam));
+
+                // 전체 대화 기록 표시
+                conversationHistory.forEach(msg => {
+                    const msgElement = document.createElement('div');
+                    msgElement.classList.add('message');
+                    msgElement.classList.add(msg.role === 'user' ? 'user-message' : 'assistant-message');
+                    msgElement.textContent = `[${msg.role}]: ${msg.content}`;
+                    historyContainer.appendChild(msgElement);
+                });
+
+                // 최종 주문 내역 추출
+                let finalOrder = "최종 주문을 확정하는 대화를 찾지 못했습니다.";
+                // 뒤에서부터 'assistant'의 메시지를 찾음.
+                const reversedHistory = [...conversationHistory].reverse();
+                
+                // "보내드리겠습니다" 바로 전의 확인 메시지를 찾음.
+                const deliveryMessageIndex = reversedHistory.findIndex(m => m.role === 'assistant' && m.content.includes("보내드리겠습니다"));
+
+                if (deliveryMessageIndex !== -1) {
+                    // 배송 메시지 바로 이전의 사용자 메시지("맞아요", "네" 등)와 그 이전의 AI 확인 메시지를 찾음.
+                    const userConfirmationIndex = deliveryMessageIndex + 1;
+                    const assistantConfirmationIndex = userConfirmationIndex + 1;
+
+                    if (assistantConfirmationIndex < reversedHistory.length && reversedHistory[assistantConfirmationIndex].role === 'assistant') {
+                        finalOrder = reversedHistory[assistantConfirmationIndex].content;
+                    }
+                } else {
+                    // "보내드리겠습니다"가 없는 경우, "확인" 또는 "주문"이 포함된 마지막 AI 메시지를 찾음.
+                     const lastConfirmation = reversedHistory.find(m => m.role === 'assistant' && (m.content.includes("주문") || m.content.includes("확인")));
+                     if (lastConfirmation) {
+                        finalOrder = lastConfirmation.content;
+                     }
+                }
+                
+                finalOrderContainer.innerHTML = `<p>${finalOrder.replace(/주문을 (다시 )?확인하세요: /g, '')}</p>`;
+
+            } catch (error) {
+                console.error("Error parsing history:", error);
+                historyContainer.textContent = "주문 기록을 불러오는 데 실패했습니다.";
+                finalOrderContainer.textContent = "분석 실패";
+            }
+        };
+    </script>
+</body>
+</html>
