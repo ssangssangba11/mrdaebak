@@ -25,6 +25,8 @@ export function CustomerUI() {
       <nav>
         {/* '/neworder' 경로는 OrderAct를 보여줌 */}
         <button onClick={() => navigate('/new_order')}>새 주문하기</button>
+        {/* 음성인식 주문 버튼 */}
+        <button onClick={() => window.location.href = '/voiceOrder/index.html'}>음성인식주문</button>
         {/* '/profile' 경로는 Profile을 보여줌 */}
         <button onClick={() => navigate('/#')}>내 프로필</button>
       </nav>
