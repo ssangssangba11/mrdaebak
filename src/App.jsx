@@ -9,10 +9,6 @@ import { AuthProvider } from './pages/DB/CustomerDB';
 import { RequireAuth } from './pages/DB/CustomerDB';
 import { AuthPage } from './pages/UI_main';
 import { MyReviewsPage } from './pages/Customer/UI_Customer';
-
-function App() {
-
-  return (
     <Router>
       <AuthProvider>
         <Routes>
@@ -33,10 +29,3 @@ function App() {
 }
 
 export default App
-
-          // <Route path="/review/:orderId" element={<ReviewPage/>}/>
-          // <Route path="/" element={<RequireAuth><Home /></RequireAuth>} />
-          // <Route path="/new_order" element={<ShowOrderAct />} />
-          // <Route path="/my_review" element={<MyReviewsPage />} />
-          // <Route path="/purchase" element={<ShowSetOption />} />
-          // <Route path="/order" element={<Order />} />
