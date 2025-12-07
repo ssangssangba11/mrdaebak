@@ -1,13 +1,462 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Mr.DaeBak_Service</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>미스터 대박 음성 주문 시스템</title>
+    <style>
+    /* Global styles from index.css */
+    :root {
+        font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+        line-height: 1.5;
+        font-weight: 400;
+
+        color-scheme: light dark;
+        color: rgba(255, 255, 255, 0.87);
+        background-color: #242424; /* Dark background */
+
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    a {
+        font-weight: 500;
+        color: #646cff; /* Accent color */
+        text-decoration: inherit;
+    }
+    a:hover {
+        color: #535bf2;
+    }
+
+    body {
+        margin: 0;
+        display: flex;
+        place-items: center;
+        min-width: 320px;
+        min-height: 100vh;
+        background-color: #242424; /* Ensure body also has dark background */
+        color: rgba(255, 255, 255, 0.87); /* Text color for dark theme */
+        font-family: system-ui, Avenir, Helvetica, Arial, sans-serif; /* Consistent font */
+    }
+
+    /* Button base styles from index.css */
+    button {
+        border-radius: 8px;
+        border: 1px solid transparent;
+        padding: 0.6em 1.2em;
+        font-size: 1em;
+        font-weight: 500;
+        font-family: inherit;
+        background-color: #1a1a1a;
+        cursor: pointer;
+        transition: border-color 0.25s;
+        color: rgba(255, 255, 255, 0.87); /* Consistent text color */
+    }
+    button:hover {
+        border-color: #646cff; /* Accent color for hover */
+    }
+    button:focus,
+    button:focus-visible {
+        outline: 4px auto -webkit-focus-ring-color;
+    }
+
+    /* Adjusted existing voiceOrder styles */
+    .chat-container {
+        width: 100%;
+        max-width: 700px;
+        height: 90vh;
+        background-color: #363636; /* Darker background for chat container */
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.3); /* Darker shadow */
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+    .chat-header {
+        padding: 20px;
+        background-color: #646cff; /* Primary accent color */
+        color: white;
+        text-align: center;
+        font-size: 1.5em;
+        font-weight: bold;
+    }
+    .chat-window {
+        flex-grow: 1;
+        padding: 20px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        background-color: #2d2d2d; /* Slightly lighter than container for contrast */
+    }
+    .message {
+        padding: 12px 18px;
+        border-radius: 20px;
+        max-width: 75%;
+        word-wrap: break-word;
+        line-height: 1.5;
+    }
+    .system-message {
+        background-color: #4a4a4a; /* Darker grey for system messages */
+        color: rgba(255, 255, 255, 0.8);
+        align-self: flex-start;
+        border-bottom-left-radius: 4px;
+    }
+    .user-message {
+        background-color: #646cff; /* Primary accent color */
+        color: white;
+        align-self: flex-end;
+        border-bottom-right-radius: 4px;
+    }
+    .chat-input {
+        padding: 20px;
+        border-top: 1px solid #555; /* Darker border */
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        align-items: center;
+        background-color: #363636; /* Match container background */
+    }
+    #recordButton {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        border: none;
+        background-color: #646cff; /* Primary accent color */
+        color: white;
+        cursor: pointer;
+        font-size: 24px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        transition: background-color 0.3s ease, transform 0.2s ease;
+        margin: 0 auto;
+    }
+    #recordButton:hover {
+        background-color: #535bf2; /* Darker accent on hover */
+        opacity: 1; /* Remove opacity hover from original to match button styles */
+    }
+    #recordButton.recording {
+        background-color: #dc3545; /* Red for recording */
+        transform: scale(1.1);
+    }
+    #recordButton:disabled {
+        background-color: #6c757d;
+        cursor: not-allowed;
+    }
+    #statusMessage {
+        flex-grow: 1;
+        text-align: center;
+        color: #bbb; /* Lighter grey for status message */
+    }
+    .order-complete-button {
+        width: 100%;
+        padding: 15px;
+        border: none;
+        border-radius: 8px;
+        background-color: #28a745; /* Green for success */
+        color: white;
+        font-size: 1.2em;
+        cursor: pointer;
+        margin-top: 10px;
+    }
+    .order-complete-button:hover {
+        background-color: #218838; /* Darker green on hover */
+    }
+    .order-complete-button:disabled {
+        background-color: #6c757d;
+        cursor: not-allowed;
+    }
+    .back-button {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        padding: 8px 15px;
+        background-color: #5a6268; /* Darker grey for back button */
+        color: white;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 0.9em;
+    }
+    .back-button:hover {
+        background-color: #494f55; /* Even darker grey on hover */
+    }
+
+    /* Light mode adjustments (from index.css) */
+    @media (prefers-color-scheme: light) {
+        body {
+            color: #213547;
+            background-color: #ffffff;
+        }
+        :root {
+            color: #213547;
+            background-color: #ffffff;
+        }
+        a:hover {
+            color: #747bff;
+        }
+        button {
+            background-color: #f9f9f9;
+            color: #213547;
+        }
+        button:hover {
+            border-color: #747bff;
+        }
+        .chat-container {
+            background-color: #ffffff;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        .chat-header {
+            background-color: #646cff; /* Still use accent color */
+            color: white;
+        }
+        .chat-window {
+            background-color: #f0f2f5; /* Light background for chat window */
+        }
+        .system-message {
+            background-color: #e2e6ea; /* Light grey for system messages */
+            color: #333;
+        }
+        .user-message {
+            background-color: #646cff; /* Still use accent color */
+            color: white;
+        }
+        .chat-input {
+            border-top: 1px solid #ddd;
+            background-color: #ffffff;
+        }
+        #recordButton {
+            background-color: #646cff;
+        }
+        #recordButton:hover {
+            background-color: #535bf2;
+        }
+        #statusMessage {
+            color: #6c757d;
+        }
+        .order-complete-button {
+            background-color: #28a745;
+        }
+        .order-complete-button:hover {
+            background-color: #218838;
+        }
+        .back-button {
+            background-color: #6c757d;
+        }
+        .back-button:hover {
+            background-color: #5a6268;
+        }
+    }
+</style>
+</head>
+<body>
+    <button class="back-button" onclick="window.location.href='/'">← 돌아가기</button>
+    <div class="chat-container">
+        <div class="chat-header"> 미스터 대박 음성주문</div>
+        <div class="chat-window" id="chatWindow">
+            <!-- Messages will be appended here -->
+        </div>
+        <div class="chat-input">
+            <span id="statusMessage">아래 버튼을 눌러 음성 주문을 시작하세요.</span>
+            <button id="recordButton">🎤</button>
+            <button id="orderCompleteButton" class="order-complete-button">주문완료</button>
+        </div>
+    </div>
+
+    <script>
+        const recordButton = document.getElementById('recordButton');
+        const statusMessage = document.getElementById('statusMessage');
+        const chatWindow = document.getElementById('chatWindow');
+        const chatInput = document.querySelector('.chat-input');
+        const orderCompleteButton = document.getElementById('orderCompleteButton');
+
+        const SUPABASE_URL = 'https://wkdlszswbbpeberzmekr.supabase.co/functions/v1/voice-order';
+        
+        // 대화 내용을 기록하는 배열
+        let conversationHistory = [];
+        let mediaRecorder;
+        let audioChunks = [];
+        let isRecording = false;
+        let isOrderCompleted = false; // 주문 완료 플래그
+
+        // UI에 메시지를 추가하는 함수
+        function addMessage(role, text) {
+            const messageElement = document.createElement('div');
+            // 'assistant' 역할을 'system' 메시지 스타일과 동일하게 처리
+            const messageClass = role === 'user' ? 'user-message' : 'system-message';
+            messageElement.classList.add('message', messageClass);
+            messageElement.textContent = text;
+            chatWindow.appendChild(messageElement);
+            // 새 메시지가 추가되면 자동으로 스크롤
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+            
+            // 대화 기록에 올바른 역할(role)로 추가
+            if (role !== 'system') { // 시스템 메시지는 기록에서 제외할 수 있음 (선택)
+                conversationHistory.push({ role: role, content: text });
+            }
+        }
+        
+        // 주문 프로세스 시작
+        function startOrder() {
+            // 초기 메시지
+            const initialMessage = "안녕하세요, 미스터 대박 디너 서비스입니다. 어떤 디너를 주문하시겠습니까?";
+            addMessage('assistant', initialMessage);
+            statusMessage.textContent = '주문하실 내용을 말씀해주세요.';
+        }
+
+        // 주문 완료 상태 업데이트 함수
+        function onOrderCompleted() {
+            // 녹음 버튼 비활성화
+            recordButton.disabled = true;
+            
+            statusMessage.textContent = '주문이 완료되었습니다. 아래 "주문완료" 버튼을 눌러 주문을 확정하세요.';
+        }
+
+        // 전체 대화내용을 파싱해서 매장 직원에게 전달하는 함수
+        function parseAndSendOrder() {
+            // 대화 내역이 없거나 너무 적으면 경고
+            const userMessages = conversationHistory.filter(msg => msg.role === 'user');
+            if (userMessages.length === 0) {
+                if (!confirm('주문 내역이 없습니다. 그래도 주문완료 하시겠습니까?')) {
+                    return;
+                }
+            }
+
+            // 대화내용을 읽기 쉬운 형태로 파싱
+            let parsedOrder = {
+                timestamp: new Date().toISOString(),
+                conversation: conversationHistory,
+                summary: ''
+            };
+
+            // 대화 요약 생성 (사용자 메시지만 추출)
+            const userMessagesText = conversationHistory
+                .filter(msg => msg.role === 'user')
+                .map(msg => msg.content)
+                .join('\n');
+
+            const assistantMessages = conversationHistory
+                .filter(msg => msg.role === 'assistant')
+                .map(msg => msg.content)
+                .join('\n');
+
+            parsedOrder.summary = `=== 음성 주문 요약 ===\n\n` +
+                `[고객 메시지]\n${userMessagesText}\n\n` +
+                `[AI 응답]\n${assistantMessages}\n\n` +
+                `[전체 대화 내역]\n${JSON.stringify(conversationHistory, null, 2)}`;
+
+            // 콘솔에 출력 (개발자 도구에서 확인 가능)
+            console.log('=== 매장 직원용 주문 정보 ===');
+            console.log(parsedOrder.summary);
+            console.log('=== JSON 형태 ===');
+            console.log(JSON.stringify(parsedOrder, null, 2));
+
+            // 사용자에게 알림
+            alert('주문이 매장 직원에게 전달되었습니다.');
+
+            // 주문완료 버튼 비활성화
+            orderCompleteButton.disabled = true;
+            orderCompleteButton.textContent = '주문 전달 완료 ✓';
+            isOrderCompleted = true;
+        }
+
+        // 주문완료 버튼 이벤트 리스너
+        orderCompleteButton.addEventListener('click', parseAndSendOrder);
+
+        recordButton.addEventListener('click', async () => {
+            if (isRecording) {
+                // 녹음 중지
+                mediaRecorder.stop();
+                isRecording = false;
+                recordButton.classList.remove('recording');
+                recordButton.textContent = '🎤';
+                statusMessage.textContent = '음성 처리 중...';
+            } else {
+                // 녹음 시작
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+                    audioChunks = [];
+
+                    mediaRecorder.ondataavailable = event => {
+                        audioChunks.push(event.data);
+                    };
+
+                    mediaRecorder.onstop = async () => {
+                        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                        
+                        try {
+                            const formData = new FormData();
+                            formData.append('audio', audioBlob, 'audio.webm');
+                            // 사용자의 마지막 말을 제외한 대화 기록을 전송
+                            const historyToSend = conversationHistory.slice(0, -1);
+                            formData.append('history', JSON.stringify(historyToSend));
+
+
+                            const response = await fetch(SUPABASE_URL, {
+                                method: 'POST',
+                                body: formData
+                            });
+
+                            if (!response.ok) throw new Error(`서버 오류: ${response.statusText}`);
+
+                            const result = await response.json();
+                            if (result.error) throw new Error(result.error);
+                            
+                            // 사용자의 음성 텍스트와 AI의 응답을 화면에 표시
+                            addMessage('user', result.transcribedText);
+                            addMessage('assistant', result.llmResponse);
+
+                            // 대화 종료 조건 확인 (녹음 버튼만 비활성화)
+                            if (result.llmResponse.includes("보내드리겠습니다")) {
+                                onOrderCompleted(); // 주문 완료 처리
+                            } else {
+                                statusMessage.textContent = '답변이 도착했습니다. 추가로 말씀해주세요.';
+                            }
+
+                        } catch (error) {
+                            console.error('Error during fetch:', error);
+                            addMessage('system', `오류가 발생했습니다: ${error.message}`);
+                            statusMessage.textContent = '오류 발생. 다시 시도해주세요.';
+                        } finally {
+                             stream.getTracks().forEach(track => track.stop());
+                        }
+                    };
+
+                    mediaRecorder.start();
+                    isRecording = true;
+                    recordButton.classList.add('recording');
+
+
+                    recordButton.textContent = '■';
+                    statusMessage.textContent = '녹음 중... 말씀하세요!';
+
+                } catch (err) {
+                    console.error('Mic error:', err);
+                    addMessage('system', `마이크를 사용할 수 없습니다: ${err.message}`);
+                    statusMessage.textContent = '마이크 권한을 확인해주세요.';
+                }
+            }
+        });
+        
+        // 페이지 로드 시 주문 프로세스 시작
+        window.addEventListener('load', startOrder);
+
+        // 스페이스바로 녹음/중지 제어
+        window.addEventListener('keydown', (event) => {
+            // 다른 입력 필드에 포커스된 경우는 무시
+            if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA' || recordButton.disabled || isOrderCompleted) {
+                return;
+            }
+
+            if (event.code === 'Space') {
+                event.preventDefault(); // 스페이스바의 기본 동작(스크롤) 방지
+                recordButton.click();   // 녹음 버튼 클릭 효과
+            }
+        });
+    </script>
+</body>
 </html>
