@@ -189,6 +189,25 @@ export class ChefTask {
   }
 
   /**
+   * ✅ [추가] 현재 재고 현황을 가져옵니다.
+   * 테이블명: 'menuitems' (데이터베이스 실제 테이블명에 맞춰 수정 필요)
+   */
+  async fetchCurrentStock() {
+    // 예시: 이름(name)과 재고(stock)만 가져오기
+    const { data, error } = await this.#supabase
+      .from('menuitems') 
+      .select('name, stock')
+      .order('name', { ascending: true }); // 이름순 정렬
+
+    if (error) {
+      console.error("재고 조회 실패:", error.message);
+      return { data: [], error };
+    }
+
+    return { data, error: null };
+  }
+
+  /**
    * ✅ [기존 로직]
    * 완료되지 않은 주문을 오래된 순으로 가져옵니다.
    */

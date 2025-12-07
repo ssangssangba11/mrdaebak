@@ -1,6 +1,3 @@
-// CustomerUI.jsx (신규 파일)
-// import NowOrder from './NowOrder';
-// import PastOrder from './PastOrder';
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { supabase } from "../../Server";
@@ -9,9 +6,9 @@ import { QuickMenuOption, PastOrder, CustomerOrderTask, SetOption, OrderAct } fr
 import { OrderService, getStatusText } from "../DB/OrderedDB.jsx"
 import { v4 as uuidv4 } from 'uuid'; 
 import { useAuth } from "../DB/CustomerDB.jsx";
-
-
-
+import { ShowProfile } from "../DB/CustomerDB.jsx";
+import DaumPostcodeEmbed from 'react-daum-postcode'; 
+import { getAvailableCoupons } from "../../Server";
 // ✅ [수정] 
 // MenuAndServe.js 파일에서 인스턴스(default)와 데이터(named)를 가져옵니다.
 // (경로는 실제 파일 위치에 맞게 조절하세요. 예: './service/MenuAndServe.js')
@@ -26,7 +23,7 @@ export function CustomerUI() {
         {/* '/neworder' 경로는 OrderAct를 보여줌 */}
         <button onClick={() => navigate('/new_order')}>새 주문하기</button>
         {/* '/profile' 경로는 Profile을 보여줌 */}
-        <button onClick={() => navigate('/#')}>내 프로필</button>
+        <button onClick={() => navigate('/my_review')}>내 프로필</button>
       </nav>
 
       <hr />
@@ -1188,3 +1185,910 @@ export function ReviewPage() {
     </div>
   );
 }
+
+export function MyReviewsPage() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  
+  // ✅ 로직 클래스 인스턴스
+  const profileInterface = useMemo(() => new ShowProfile(supabase), []);
+
+  // --- 상태 관리 ---
+  // 1. 리뷰 관련
+  const [reviews, setReviews] = useState([]);
+  const [loadingReviews, setLoadingReviews] = useState(true);
+  
+  // 2. 프로필 관련
+  const [profile, setProfile] = useState({ nickname: '', address: '', credit_card: '' });
+  const [loadingProfile, setLoadingProfile] = useState(true);
+  const [isEditing, setIsEditing] = useState(false); // 수정 모드 토글
+  const [saving, setSaving] = useState(false);
+  
+  // 3. 주소 검색 모달
+  const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
+
+  // --- 데이터 불러오기 (Mount) ---
+  useEffect(() => {
+    if (!user) return;
+
+    const fetchData = async () => {
+      setLoadingReviews(true);
+      setLoadingProfile(true);
+
+      // 병렬 요청 (리뷰 + 프로필)
+      const [reviewRes, profileRes] = await Promise.all([
+        supabase
+          .from("reviews")
+          .select("order_id, rating, content, created_at")
+          .eq("id", user.id)
+          .order("created_at", { ascending: false }),
+        
+        supabase
+          .from("Users")
+          .select("nickname, address, credit_card")
+          .eq("id", user.id)
+          .single()
+      ]);
+
+      // 1. 리뷰 설정
+      if (reviewRes.error) {
+        console.error("리뷰 조회 에러:", reviewRes.error);
+      } else {
+        setReviews(reviewRes.data || []);
+      }
+      setLoadingReviews(false);
+
+      // 2. 프로필 설정
+      if (profileRes.error) {
+        console.error("프로필 조회 에러:", profileRes.error);
+      } else if (profileRes.data) {
+        setProfile(profileRes.data);
+      }
+      setLoadingProfile(false);
+    };
+
+    fetchData();
+  }, [user]);
+
+  // --- 핸들러 ---
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setProfile(prev => ({ ...prev, [name]: value }));
+  };
+
+  // 프로필 저장 핸들러
+  const handleSaveProfile = async () => {
+    if (!window.confirm("변경된 정보를 저장하시겠습니까?")) return;
+    
+    setSaving(true);
+    
+    // ✅ ShowProfile 클래스를 통해 저장 (유효성 검사 포함됨)
+    const result = await profileInterface.saveUserProfile(
+      user.id,
+      profile.nickname,
+      profile.address,
+      profile.credit_card
+    );
+
+    if (result.success) {
+      alert("프로필이 성공적으로 수정되었습니다.");
+      setIsEditing(false); // 보기 모드로 전환
+    } else {
+      alert(result.message);
+    }
+    setSaving(false);
+  };
+
+  // 주소 검색 완료 핸들러
+  const handleCompleteAddress = (data) => {
+    let fullAddress = data.address;
+    let extraAddress = '';
+
+    if (data.addressType === 'R') {
+      if (data.bname !== '') extraAddress += data.bname;
+      if (data.buildingName !== '') extraAddress += (extraAddress !== '' ? `, ${data.buildingName}` : data.buildingName);
+      fullAddress += (extraAddress !== '' ? ` (${extraAddress})` : '');
+    }
+
+    // 기존 입력된 주소 대신 검색된 주소로 덮어쓰기
+    setProfile(prev => ({ ...prev, address: fullAddress }));
+    setIsAddressModalOpen(false);
+  };
+
+  // 네비게이션
+  const goHome = () => navigate("/");
+  const reload = () => window.location.reload();
+
+  return (
+    <div style={{ padding: '20px', maxWidth: '800px', margin: '0 auto' }}>
+      
+      {/* --- 상단 네비게이션 --- */}
+      <div style={{ marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <h1 style={{ margin: 0 }}>마이 페이지</h1>
+        <div>
+          <button onClick={goHome} style={my_styles.navBtn}>메인으로</button>
+          <button onClick={reload} style={my_styles.navBtn}>새로고침</button>
+        </div>
+      </div>
+
+      <hr />
+
+      {/* --- 섹션 1: 내 정보 (프로필) --- */}
+      <section style={my_styles.section}>
+        <div style={my_styles.sectionHeader}>
+          <h3>👤 내 정보 수정</h3>
+          {!isEditing ? (
+            <button onClick={() => setIsEditing(true)} style={my_styles.editBtn}>수정하기</button>
+          ) : (
+            <div style={{ display: 'flex', gap: '5px' }}>
+              <button onClick={() => setIsEditing(false)} style={my_styles.cancelBtn}>취소</button>
+              <button onClick={handleSaveProfile} style={my_styles.saveBtn} disabled={saving}>
+                {saving ? "저장 중..." : "저장 완료"}
+              </button>
+            </div>
+          )}
+        </div>
+
+        {loadingProfile ? (
+          <p>프로필 로딩 중...</p>
+        ) : (
+          <div style={my_styles.profileBox}>
+            {/* 닉네임 */}
+            <div style={my_styles.row}>
+              <span style={my_styles.label}>닉네임:</span>
+              {isEditing ? (
+                <input 
+                  name="nickname" 
+                  value={profile.nickname} 
+                  onChange={handleInputChange} 
+                  style={my_styles.input} 
+                />
+              ) : (
+                <span>{profile.nickname}</span>
+              )}
+            </div>
+
+            {/* 주소 */}
+            <div style={my_styles.row}>
+              <span style={my_styles.label}>주소:</span>
+              {isEditing ? (
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                  <div style={{ display: 'flex', gap: '5px' }}>
+                    <input 
+                      name="address" 
+                      value={profile.address} 
+                      readOnly // 검색으로만 입력 권장
+                      onClick={() => setIsAddressModalOpen(true)}
+                      placeholder="주소를 검색하세요"
+                      style={{ ...my_styles.input, backgroundColor: '#f9f9f9', cursor: 'pointer' }} 
+                    />
+                    <button 
+                      type="button"
+                      onClick={() => setIsAddressModalOpen(true)}
+                      style={my_styles.searchBtn}
+                    >
+                      검색
+                    </button>
+                  </div>
+                  {/* 상세주소 추가 입력 편의를 위한 안내 */}
+                  <small style={{color: '#888'}}>* 상세 주소는 위 칸에 이어서 적어주세요.</small>
+                </div>
+              ) : (
+                <span>{profile.address}</span>
+              )}
+            </div>
+
+            {/* 카드번호 */}
+            <div style={my_styles.row}>
+              <span style={my_styles.label}>카드번호:</span>
+              {isEditing ? (
+                <input 
+                  name="credit_card" 
+                  value={profile.credit_card} 
+                  onChange={handleInputChange} 
+                  maxLength={16}
+                  placeholder="숫자 16자리"
+                  style={my_styles.input} 
+                />
+              ) : (
+                // 평소엔 마스킹 처리해서 보여주기 (보안)
+                <span>
+                  {profile.credit_card?.slice(0, 4)}-****-****-{profile.credit_card?.slice(-4)}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
+
+      <hr />
+      <CouponStatus></CouponStatus>
+      {/* --- 섹션 2: 내가 쓴 리뷰 --- */}
+      <section style={my_styles.section}>
+        <h3>📝 내가 쓴 리뷰 ({reviews.length})</h3>
+        
+        {loadingReviews ? (
+          <p>리뷰 불러오는 중...</p>
+        ) : reviews.length === 0 ? (
+          <p style={{ color: '#888' }}>작성한 리뷰가 없습니다.</p>
+        ) : (
+          <ul style={{ listStyle: 'none', padding: 0 }}>
+            {reviews.map((r) => (
+              <li key={r.order_id || Math.random()} style={my_styles.reviewItem}>
+                <div style={{ marginBottom: '5px' }}>
+                  <strong>주문번호:</strong> {r.order_id ? r.order_id.substring(0, 8) + "..." : "N/A"}
+                  <span style={{ marginLeft: '10px', color: '#f39c12' }}>
+                    {"★".repeat(r.rating)}
+                  </span>
+                  <span style={{ float: 'right', fontSize: '0.85em', color: '#999' }}>
+                    {new Date(r.created_at).toLocaleDateString()}
+                  </span>
+                </div>
+                <div style={{ backgroundColor: '#f8f9fa', padding: '10px', borderRadius: '5px' }}>
+                  {r.content}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* 주소 검색 모달 */}
+      {isAddressModalOpen && (
+        <div style={my_styles.modalOverlay}>
+          <div style={my_styles.modalContent}>
+            <div style={my_styles.modalHeader}>
+              <span>주소 검색</span>
+              <button onClick={() => setIsAddressModalOpen(false)} style={my_styles.closeModalBtn}>✖</button>
+            </div>
+            <DaumPostcodeEmbed onComplete={handleCompleteAddress} autoClose={false} />
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}
+
+// --- 간단 스타일 ---
+const my_styles = {
+  navBtn: { padding: '5px 10px', marginLeft: '8px', cursor: 'pointer' },
+  section: { margin: '30px 0' },
+  sectionHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' },
+  
+  // 버튼들
+  editBtn: { padding: '5px 15px', backgroundColor: '#6c757d', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' },
+  cancelBtn: { padding: '5px 10px', backgroundColor: '#dc3545', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' },
+  saveBtn: { padding: '5px 15px', backgroundColor: '#28a745', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' },
+  searchBtn: { padding: '0 10px', backgroundColor: '#007bff', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', whiteSpace: 'nowrap' },
+
+  // 프로필 박스
+  profileBox: { padding: '20px', border: '1px solid #ddd', borderRadius: '8px', backgroundColor: '#fff' },
+  row: { display: 'flex', marginBottom: '15px', alignItems: 'center' },
+  label: { width: '80px', fontWeight: 'bold', color: '#555' },
+  input: { flex: 1, padding: '8px', border: '1px solid #ccc', borderRadius: '4px' },
+
+  // 리뷰 리스트
+  reviewItem: { marginBottom: '20px', borderBottom: '1px solid #eee', paddingBottom: '15px' },
+
+  // 모달
+  modalOverlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 },
+  modalContent: { width: '90%', maxWidth: '500px', backgroundColor: 'white', borderRadius: '8px', overflow: 'hidden' },
+  modalHeader: { display: 'flex', justifyContent: 'space-between', padding: '10px 15px', borderBottom: '1px solid #eee', fontWeight: 'bold' },
+  closeModalBtn: { background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer' }
+};
+
+// InitialProfileSetup.jsx
+export function InitialProfileSetup({ session, onComplete }) {
+  const profileInterface = useMemo(() => new ShowProfile(supabase), []);
+
+  const [form, setForm] = useState({
+    email: '', // ✅ 이메일 상태 추가
+    nickname: '',
+    address: '',
+    detailAddress: '',
+    creditCard: ''
+  });
+  
+  const [loading, setLoading] = useState(false);
+  const [isAddressModalOpen, setIsAddressModalOpen] = useState(false); 
+
+  // ✅ [추가] 컴포넌트 마운트 시, 로그인된 계정의 이메일을 자동으로 채움
+  useEffect(() => {
+    if (session?.user?.email) {
+      setForm(prev => ({ ...prev, email: session.user.email }));
+    }
+  }, [session]);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setForm(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleCompleteAddress = (data) => {
+    let fullAddress = data.address;
+    let extraAddress = '';
+    if (data.addressType === 'R') {
+      if (data.bname !== '') extraAddress += data.bname;
+      if (data.buildingName !== '') extraAddress += (extraAddress !== '' ? `, ${data.buildingName}` : data.buildingName);
+      fullAddress += (extraAddress !== '' ? ` (${extraAddress})` : '');
+    }
+    setForm(prev => ({ ...prev, address: fullAddress }));
+    setIsAddressModalOpen(false);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+
+    const userId = session?.user?.id;
+    const finalAddress = `${form.address} ${form.detailAddress}`.trim();
+
+    // ✅ [수정] 이메일도 함께 전달
+    const result = await profileInterface.saveUserProfile(
+      userId,
+      form.nickname,
+      finalAddress,
+      form.creditCard,
+      form.email // 전달
+    );
+
+    if (result.success) {
+      alert(result.message);
+      if (onComplete) onComplete();
+    } else {
+      alert(result.message);
+    }
+    setLoading(false);
+  };
+
+  return (
+    <div style={profiles_styles.container}>
+      <h2 style={profiles_styles.title}>환영합니다! 👋</h2>
+      <p style={profiles_styles.subtitle}>필수 정보를 입력해주세요.</p>
+
+      <form onSubmit={handleSubmit} style={profiles_styles.form}>
+        
+        {/* ✅ [추가] 이메일 입력창 (자동완성, 수정 가능 혹은 읽기 전용) */}
+        <div style={profiles_styles.inputGroup}>
+          <label style={profiles_styles.label}>이메일</label>
+          <input
+            name="email"
+            value={form.email}
+            onChange={handleChange}
+            placeholder="example@email.com"
+            style={{ ...profiles_styles.input, backgroundColor: '#f0f0f0', color: '#555' }}
+            readOnly // 로그인 이메일은 보통 수정 못하게 막음 (필요하면 제거)
+          />
+        </div>
+
+        <div style={profiles_styles.inputGroup}>
+          <label style={profiles_styles.label}>닉네임</label>
+          <input
+            name="nickname"
+            value={form.nickname}
+            onChange={handleChange}
+            placeholder="사용하실 닉네임"
+            style={profiles_styles.input}
+          />
+        </div>
+
+        {/* 주소 및 카드 입력 부분 (기존과 동일) */}
+        <div style={profiles_styles.inputGroup}>
+          <label style={profiles_styles.label}>주소</label>
+          <div style={{ display: 'flex', gap: '10px' }}>
+            <input
+              name="address"
+              value={form.address}
+              readOnly
+              placeholder="주소 검색"
+              style={{ ...profiles_styles.input, flex: 1, backgroundColor: '#f5f5f5' }}
+              onClick={() => setIsAddressModalOpen(true)}
+            />
+            <button 
+              type="button" 
+              onClick={() => setIsAddressModalOpen(true)}
+              style={profiles_styles.searchButton}
+            >
+              검색
+            </button>
+          </div>
+          <input
+            name="detailAddress"
+            value={form.detailAddress}
+            onChange={handleChange}
+            placeholder="상세 주소"
+            style={{ ...profiles_styles.input, marginTop: '5px' }}
+          />
+        </div>
+
+        <div style={profiles_styles.inputGroup}>
+          <label style={profiles_styles.label}>결제 카드 (16자리)</label>
+          <input
+            name="creditCard"
+            value={form.creditCard}
+            onChange={handleChange}
+            placeholder="1234123412341234"
+            maxLength={16}
+            style={profiles_styles.input}
+          />
+        </div>
+
+        <button type="submit" style={profiles_styles.button} disabled={loading}>
+          {loading ? '저장 중...' : '시작하기'}
+        </button>
+      </form>
+
+      {/* 모달 부분 기존 동일 */}
+      {isAddressModalOpen && (
+        <div style={profiles_styles.modalOverlay}>
+          <div style={profiles_styles.modalContent}>
+            <div style={profiles_styles.modalHeader}>
+              <span>주소 검색</span>
+              <button type="button" onClick={() => setIsAddressModalOpen(false)} style={profiles_styles.closeButton}>✖</button>
+            </div>
+            <DaumPostcodeEmbed onComplete={handleCompleteAddress} autoClose={false} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// 스타일 기존과 동일 (생략)
+const profiles_styles = {
+  // ... (기존 스타일 코드 유지) ...
+  container: { maxWidth: '400px', margin: '50px auto', padding: '30px', border: '1px solid #ddd', borderRadius: '10px', boxShadow: '0 4px 6px rgba(0,0,0,0.1)', backgroundColor: 'white' },
+  title: { textAlign: 'center', marginBottom: '10px', color: '#333' },
+  subtitle: { textAlign: 'center', marginBottom: '30px', color: '#666' },
+  form: { display: 'flex', flexDirection: 'column', gap: '20px' },
+  inputGroup: { display: 'flex', flexDirection: 'column', gap: '5px', textAlign: 'left' },
+  label: { fontWeight: 'bold', fontSize: '14px', color: '#333' },
+  input: { padding: '12px', borderRadius: '6px', border: '1px solid #ccc', fontSize: '16px' },
+  searchButton: { padding: '0 15px', backgroundColor: '#6c757d', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' },
+  button: { marginTop: '10px', padding: '15px', backgroundColor: '#007bff', color: 'white', border: 'none', borderRadius: '6px', fontSize: '16px', fontWeight: 'bold', cursor: 'pointer' },
+  modalOverlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 },
+  modalContent: { width: '90%', maxWidth: '500px', backgroundColor: 'white', borderRadius: '8px', overflow: 'hidden', boxShadow: '0 4px 10px rgba(0,0,0,0.2)' },
+  modalHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 15px', borderBottom: '1px solid #eee', fontWeight: 'bold' },
+  closeButton: { background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer' }
+};
+
+
+/**
+ * 로그인한 유저의 보유 쿠폰 개수를 보여주는 작은 박스
+ */
+export function CouponStatus({ compact = false }) {
+  const { user } = useAuth();
+  const [count, setCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchCoupons = async () => {
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+
+      const { data, error } = await getAvailableCoupons(user.id);
+      if (error) {
+        console.error("쿠폰 개수 조회 실패:", error);
+        setLoading(false);
+        return;
+      }
+
+      setCount(data.length);
+      setLoading(false);
+    };
+
+    fetchCoupons();
+  }, [user]);
+
+  if (!user) {
+    // 로그인 전에는 아무것도 안 보여줘도 되고, 문구를 바꿔도 됨
+    return null;
+  }
+
+  if (compact) {
+    // 헤더 같은 데 붙이는 작은 버전
+    return (
+      <span
+        style={{
+          display: "inline-block",
+          padding: "4px 8px",
+          borderRadius: "999px",
+          border: "1px solid #ccc",
+          fontSize: "0.85rem",
+          marginLeft: "8px",
+        }}
+      >
+        {loading ? "쿠폰 확인 중..." : `보유 쿠폰: ${count}개`}
+      </span>
+    );
+  }
+
+  // 일반 버전 (독립된 박스)
+  return (
+    <div
+      style={{
+        marginTop: "16px",
+        padding: "12px",
+        borderRadius: "8px",
+        border: "1px solid #ddd",
+        backgroundColor: "#fafafa",
+      }}
+    >
+      <strong>내 할인쿠폰</strong>
+      <div style={{ marginTop: "6px" }}>
+        {loading ? "쿠폰 정보를 불러오는 중입니다..." : `보유 쿠폰: ${count}개`}
+      </div>
+    </div>
+  );
+}
+
+
+// export function InitialProfileSetup({ session, onComplete }) {
+//   // 클래스 인스턴스 생성
+//   const profileInterface = useMemo(() => new ShowProfile(supabase), []);
+
+//   const [form, setForm] = useState({
+//     nickname: '',
+//     address: '',        // 기본 주소 (API 선택값)
+//     detailAddress: '',  // ✅ 상세 주소 (동/호수 직접 입력)
+//     creditCard: ''
+//   });
+  
+//   const [loading, setLoading] = useState(false);
+//   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false); // ✅ 모달 열림 상태
+
+//   // 입력 핸들러
+//   const handleChange = (e) => {
+//     const { name, value } = e.target;
+//     setForm(prev => ({ ...prev, [name]: value }));
+//   };
+
+//   // ✅ 주소 검색 완료 핸들러 (Daum API가 호출해줌)
+//   const handleCompleteAddress = (data) => {
+//     let fullAddress = data.address;
+//     let extraAddress = '';
+
+//     // 도로명 주소일 경우 추가 정보 조합 (법정동, 건물명 등)
+//     if (data.addressType === 'R') {
+//       if (data.bname !== '') {
+//         extraAddress += data.bname;
+//       }
+//       if (data.buildingName !== '') {
+//         extraAddress += (extraAddress !== '' ? `, ${data.buildingName}` : data.buildingName);
+//       }
+//       fullAddress += (extraAddress !== '' ? ` (${extraAddress})` : '');
+//     }
+
+//     // 주소 상태 업데이트 및 모달 닫기
+//     setForm(prev => ({ ...prev, address: fullAddress }));
+//     setIsAddressModalOpen(false);
+//   };
+
+//   // 저장 버튼 핸들러
+//   const handleSubmit = async (e) => {
+//     e.preventDefault();
+//     setLoading(true);
+
+//     const userId = session?.user?.id;
+
+//     // ✅ 최종 주소 조합 (기본주소 + 상세주소)
+//     const finalAddress = `${form.address} ${form.detailAddress}`.trim();
+
+//     // 로직 클래스 호출
+//     const result = await profileInterface.saveUserProfile(
+//       userId,
+//       form.nickname,
+//       finalAddress, // 조합된 주소 전달
+//       form.creditCard
+//     );
+
+//     if (result.success) {
+//       alert(result.message);
+//       if (onComplete) onComplete();
+//     } else {
+//       alert(result.message);
+//     }
+//     setLoading(false);
+//   };
+
+//   return (
+//     <div style={profiles_styles.container}>
+//       <h2 style={profiles_styles.title}>환영합니다! 👋</h2>
+//       <p style={profiles_styles.subtitle}>필수 정보를 입력해주세요.</p>
+
+//       <form onSubmit={handleSubmit} style={profiles_styles.form}>
+        
+//         {/* 닉네임 */}
+//         <div style={profiles_styles.inputGroup}>
+//           <label style={profiles_styles.label}>닉네임</label>
+//           <input
+//             name="nickname"
+//             value={form.nickname}
+//             onChange={handleChange}
+//             placeholder="사용하실 닉네임"
+//             style={profiles_styles.input}
+//           />
+//         </div>
+
+//         {/* ✅ 주소 입력 부분 (변경됨) */}
+//         <div style={profiles_styles.inputGroup}>
+//           <label style={profiles_styles.label}>주소</label>
+//           <div style={{ display: 'flex', gap: '10px' }}>
+//             <input
+//               name="address"
+//               value={form.address}
+//               readOnly // 직접 입력 불가
+//               placeholder="주소 검색 버튼을 눌러주세요"
+//               style={{ ...profiles_styles.input, flex: 1, backgroundColor: '#f5f5f5' }}
+//               onClick={() => setIsAddressModalOpen(true)} // 인풋 클릭해도 열림
+//             />
+//             <button 
+//               type="button" 
+//               onClick={() => setIsAddressModalOpen(true)}
+//               style={profiles_styles.searchButton}
+//             >
+//               검색
+//             </button>
+//           </div>
+//           {/* 상세 주소 입력란 추가 */}
+//           <input
+//             name="detailAddress"
+//             value={form.detailAddress}
+//             onChange={handleChange}
+//             placeholder="상세 주소 (동, 호수 등)"
+//             style={{ ...profiles_styles.input, marginTop: '5px' }}
+//           />
+//         </div>
+
+//         {/* 신용카드 */}
+//         <div style={profiles_styles.inputGroup}>
+//           <label style={profiles_styles.label}>결제 카드 (16자리)</label>
+//           <input
+//             name="creditCard"
+//             value={form.creditCard}
+//             onChange={handleChange}
+//             placeholder="1234123412341234"
+//             maxLength={16}
+//             style={profiles_styles.input}
+//           />
+//         </div>
+
+//         <button type="submit" style={profiles_styles.button} disabled={loading}>
+//           {loading ? '저장 중...' : '시작하기'}
+//         </button>
+//       </form>
+
+//       {/* ✅ 주소 검색 모달 */}
+//       {isAddressModalOpen && (
+//         <div style={profiles_styles.modalOverlay}>
+//           <div style={profiles_styles.modalContent}>
+//             <div style={profiles_styles.modalHeader}>
+//               <span>주소 검색</span>
+//               <button 
+//                 type="button" 
+//                 onClick={() => setIsAddressModalOpen(false)}
+//                 style={profiles_styles.closeButton}
+//               >
+//                 ✖
+//               </button>
+//             </div>
+//             <DaumPostcodeEmbed onComplete={handleCompleteAddress} autoClose={false} />
+//           </div>
+//         </div>
+//       )}
+//     </div>
+//   );
+// }
+
+// // 스타일 추가
+// const profiles_styles = {
+//   container: {
+//     maxWidth: '400px',
+//     margin: '50px auto',
+//     padding: '30px',
+//     border: '1px solid #ddd',
+//     borderRadius: '10px',
+//     boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
+//     backgroundColor: 'white',
+//   },
+//   title: { textAlign: 'center', marginBottom: '10px', color: '#333' },
+//   subtitle: { textAlign: 'center', marginBottom: '30px', color: '#666' },
+//   form: { display: 'flex', flexDirection: 'column', gap: '20px' },
+//   inputGroup: { display: 'flex', flexDirection: 'column', gap: '5px', textAlign: 'left' },
+//   label: { fontWeight: 'bold', fontSize: '14px', color: '#333' },
+//   input: {
+//     padding: '12px',
+//     borderRadius: '6px',
+//     border: '1px solid #ccc',
+//     fontSize: '16px',
+//   },
+//   searchButton: {
+//     padding: '0 15px',
+//     backgroundColor: '#6c757d',
+//     color: 'white',
+//     border: 'none',
+//     borderRadius: '6px',
+//     cursor: 'pointer',
+//     fontWeight: 'bold',
+//   },
+//   button: {
+//     marginTop: '10px',
+//     padding: '15px',
+//     backgroundColor: '#007bff',
+//     color: 'white',
+//     border: 'none',
+//     borderRadius: '6px',
+//     fontSize: '16px',
+//     fontWeight: 'bold',
+//     cursor: 'pointer',
+//   },
+//   // ✅ 모달 스타일
+//   modalOverlay: {
+//     position: 'fixed',
+//     top: 0, left: 0, right: 0, bottom: 0,
+//     backgroundColor: 'rgba(0,0,0,0.5)',
+//     display: 'flex',
+//     justifyContent: 'center',
+//     alignItems: 'center',
+//     zIndex: 1000,
+//   },
+//   modalContent: {
+//     width: '90%',
+//     maxWidth: '500px',
+//     backgroundColor: 'white',
+//     borderRadius: '8px',
+//     overflow: 'hidden',
+//     boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
+//   },
+//   modalHeader: {
+//     display: 'flex',
+//     justifyContent: 'space-between',
+//     alignItems: 'center',
+//     padding: '10px 15px',
+//     borderBottom: '1px solid #eee',
+//     fontWeight: 'bold',
+//   },
+//   closeButton: {
+//     background: 'none',
+//     border: 'none',
+//     fontSize: '18px',
+//     cursor: 'pointer',
+//   }
+// };
+
+// export function InitialProfileSetup({ session, onComplete }) {
+//   // session은 로그인된 사용자 정보 (session.user.id 필요)
+  
+//   // ✅ 클래스 인스턴스 생성 (ShowProfile이 Profile을 상속받음)
+//   const profileInterface = useMemo(() => new ShowProfile(supabase), []);
+
+//   const [form, setForm] = useState({
+//     nickname: '',
+//     address: '',
+//     creditCard: ''
+//   });
+//   const [loading, setLoading] = useState(false);
+
+//   // 입력 핸들러
+//   const handleChange = (e) => {
+//     const { name, value } = e.target;
+//     setForm(prev => ({ ...prev, [name]: value }));
+//   };
+
+//   // 저장 버튼 핸들러
+//   const handleSubmit = async (e) => {
+//     e.preventDefault();
+//     setLoading(true);
+
+//     const userId = session?.user?.id; // 현재 로그인한 유저 ID
+
+//     // ✅ 상속받은 클래스의 메서드 사용 (로직 분리됨)
+//     const result = await profileInterface.saveUserProfile(
+//       userId,
+//       form.nickname,
+//       form.address,
+//       form.creditCard
+//     );
+
+//     if (result.success) {
+//       alert(result.message);
+//       if (onComplete) onComplete(); // 가입 완료 후 메인 페이지 이동 등의 처리
+//     } else {
+//       alert(result.message);
+//     }
+//     setLoading(false);
+//   };
+
+//   return (
+//     <div style={profile_styles.container}>
+//       <h2 style={profile_styles.title}>환영합니다! 👋</h2>
+//       <p style={profile_styles.subtitle}>서비스 이용을 위해 필수 정보를 입력해주세요.</p>
+
+//       <form onSubmit={handleSubmit} style={profile_styles.form}>
+        
+//         {/* 닉네임 */}
+//         <div style={profile_styles.inputGroup}>
+//           <label style={profile_styles.label}>닉네임</label>
+//           <input
+//             name="nickname"
+//             value={form.nickname}
+//             onChange={handleChange}
+//             placeholder="사용하실 닉네임을 입력하세요"
+//             style={profile_styles.input}
+//           />
+//         </div>
+
+//         {/* 주소 */}
+//         <div style={profile_styles.inputGroup}>
+//           <label style={profile_styles.label}>배달 주소</label>
+//           <input
+//             name="address"
+//             value={form.address}
+//             onChange={handleChange}
+//             placeholder="도로명 주소를 입력하세요"
+//             style={profile_styles.input}
+//           />
+//         </div>
+
+//         {/* 신용카드 (16자리 숫자) */}
+//         <div style={profile_styles.inputGroup}>
+//           <label style={profile_styles.label}>결제 카드 (16자리)</label>
+//           <input
+//             name="creditCard"
+//             value={form.creditCard}
+//             onChange={handleChange}
+//             placeholder="1234123412341234"
+//             maxLength={16} // UI단에서 16자리 제한
+//             style={profile_styles.input}
+//           />
+//           <small style={{color: '#666', fontSize: '12px'}}>
+//             * 하이픈(-) 없이 숫자만 입력해주세요.
+//           </small>
+//         </div>
+
+//         <button type="submit" style={profile_styles.button} disabled={loading}>
+//           {loading ? '저장 중...' : '시작하기'}
+//         </button>
+//       </form>
+//     </div>
+//   );
+// }
+
+// // 간단한 스타일 객체
+// const profile_styles = {
+//   container: {
+//     maxWidth: '400px',
+//     margin: '50px auto',
+//     padding: '30px',
+//     border: '1px solid #ddd',
+//     borderRadius: '10px',
+//     boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
+//     backgroundColor: 'white',
+//     textAlign: 'center',
+//   },
+//   title: { marginBottom: '10px', color: '#333' },
+//   subtitle: { marginBottom: '30px', color: '#666' },
+//   form: { display: 'flex', flexDirection: 'column', gap: '20px' },
+//   inputGroup: { display: 'flex', flexDirection: 'column', textAlign: 'left', gap: '5px' },
+//   label: { fontWeight: 'bold', fontSize: '14px', color: '#333' },
+//   input: {
+//     padding: '12px',
+//     borderRadius: '6px',
+//     border: '1px solid #ccc',
+//     fontSize: '16px',
+//   },
+//   button: {
+//     marginTop: '10px',
+//     padding: '15px',
+//     backgroundColor: '#007bff',
+//     color: 'white',
+//     border: 'none',
+//     borderRadius: '6px',
+//     fontSize: '16px',
+//     fontWeight: 'bold',
+//     cursor: 'pointer',
+//   }
+// };
