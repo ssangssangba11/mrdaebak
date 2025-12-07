@@ -11,6 +11,7 @@ export function ChefAct() {
   const [selectedOrder, setSelectedOrder] = useState(null); // 모달에 띄울 주문
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [stockList, setStockList] = useState([]);
 
   // ✅ [수정] ChefTask 클래스 인스턴스 생성 (useMemo로 1회만 생성)
   const chefTask = useMemo(() => new ChefTask(supabase), []);
@@ -27,13 +28,24 @@ export function ChefAct() {
     setIsLoading(true);
     setError(null);
     
-    const { data, error } = await chefTask.fetchPendingOrders();
-    
-    if (error) {
-      setError(error.message);
+    // 병렬로 요청 (주문 목록 가져오기 & 재고 목록 가져오기)
+    const [ordersResult, stockResult] = await Promise.all([
+      chefTask.fetchPendingOrders(),
+      chefTask.fetchCurrentStock() // 위에서 만든 함수 호출
+    ]);
+
+    // 1. 주문 데이터 처리
+    if (ordersResult.error) {
+      setError(ordersResult.error.message);
     } else {
-      setOrders(data);
+      setOrders(ordersResult.data);
     }
+
+    // 2. 재고 데이터 처리
+    if (stockResult.data) {
+      setStockList(stockResult.data);
+    }
+
     setIsLoading(false);
   }
 
@@ -159,6 +171,41 @@ export function ChefAct() {
           </div>
         ))}
       </div>
+      
+      <h1 style={chefui_styles.title}>셰프 조리대</h1>
+
+      {/* ✅ [추가] 재고 현황 테이블 (간단한 스타일 적용) */}
+      <div style={{ marginBottom: '20px', padding: '10px', backgroundColor: '#f9f9f9', borderRadius: '8px' }}>
+        <h3>📦 현재 재고 현황</h3>
+        <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '10px' }}>
+          <thead>
+            <tr style={{ borderBottom: '2px solid #ddd', textAlign: 'left' }}>
+              <th style={{ padding: '8px' }}>메뉴명</th>
+              <th style={{ padding: '8px' }}>남은 수량</th>
+            </tr>
+          </thead>
+          <tbody>
+            {stockList.length > 0 ? (
+              stockList.map((item, idx) => (
+                <tr key={idx} style={{ borderBottom: '1px solid #eee' }}>
+                  <td style={{ padding: '8px' }}>{item.name}</td>
+                  <td style={{ padding: '8px', fontWeight: 'bold', color: item.stock < 5 ? 'red' : 'black' }}>
+                    {item.stock}개
+                  </td>
+                </tr>
+              ))
+            ) : (
+              <tr><td colSpan="2" style={{ padding: '8px' }}>재고 정보가 없습니다.</td></tr>
+            )}
+          </tbody>
+        </table>
+        {/* 재고 새로고침 버튼 (선택 사항) */}
+        <button onClick={loadOrders} style={{ marginTop: '10px', padding: '5px 10px' }}>
+          새로고침
+        </button>
+      </div>
+      
+      <hr style={{ margin: '20px 0' }} />
 
       {/* "배달직원 지정 모달" (기존과 동일) */}
       {showModal && (

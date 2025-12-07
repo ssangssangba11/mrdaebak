@@ -47,33 +47,83 @@ class QuickMenuOption {
    */
   #parseOptionsString(optionsStr, optionNameMap) {
     const optionsObj = {};
-    if (!optionsStr || optionsStr.trim() === "") {
+    
+    // 1. 유효성 검사
+    if (!optionsStr || typeof optionsStr !== 'string' || optionsStr.trim() === "") {
       return optionsObj;
     }
 
+    // 2. 가장 바깥쪽 괄호 제거 (예: "(커피: 1)" -> "커피: 1")
+    let cleanedStr = optionsStr.trim();
+    if (cleanedStr.startsWith('(') && cleanedStr.endsWith(')')) {
+      cleanedStr = cleanedStr.slice(1, -1);
+    }
+
     try {
-      const pairs = optionsStr.split(',');
-      for (const pair of pairs) {
-        const parts = pair.split(':');
-        if (parts.length === 2) {
-          const name = parts[0].trim();
-          const qty = parseInt(parts[1].trim(), 10);
-          
-          // 옵션 이름을 ID로 변환 (재매칭)
-          const optionId = optionNameMap.get(name);
-          
-          if (optionId && !isNaN(qty) && qty > 0) {
-            optionsObj[optionId] = qty;
-          } else {
-            console.warn(`[옵션 재매칭 실패] 이름: "${name}"의 ID를 찾을 수 없습니다.`);
+      /**
+       * 정규식 설명:
+       * 1. ([^(,:]+(?:\([^)]+\))?) -> 그룹 1 (이름)
+       * - [^(,:]+ : 여는 괄호, 쉼표, 콜론이 아닌 문자가 1개 이상 (일반 이름)
+       * - (?:\([^)]+\))? : 뒤에 '(내용)' 형태가 올 수도 있음 (접시(하트, 큐피트) 대응)
+       * 2. \s*:\s* -> 구분자 (콜론 앞뒤 공백 허용)
+       * 3. (\d+) -> 그룹 2 (수량, 숫자)
+       * 4. g 플래그 -> 문자열 전체에서 반복 검색
+       */
+      const regex = /([^(,:]+(?:\([^)]+\))?)\s*:\s*(\d+)/g;
+      
+      let match;
+      // 정규식으로 매칭되는 모든 항목을 순회 (split보다 안전)
+      while ((match = regex.exec(cleanedStr)) !== null) {
+        const name = match[1].trim();        // 예: "커피 한 잔" 또는 "접시(하트, 큐피트)"
+        const qty = parseInt(match[2], 10);  // 예: 1
+        
+        // 3. 매핑 및 유효성 검사
+        const optionId = optionNameMap.get(name);
+
+        if (optionId && !isNaN(qty) && qty > 0) {
+          optionsObj[optionId] = qty;
+        } else {
+          // optionId가 없는 경우 로그 (디버깅용)
+          if (!optionId) {
+             console.warn(`[옵션 매핑 실패] DB에 없는 메뉴명입니다: "${name}"`);
           }
         }
       }
     } catch (e) {
       console.error(`[옵션 파싱 오류] 문자열: "${optionsStr}"`, e);
     }
+
     return optionsObj;
   }
+  // #parseOptionsString(optionsStr, optionNameMap) {
+  //   const optionsObj = {};
+  //   if (!optionsStr || optionsStr.trim() === "") {
+  //     return optionsObj;
+  //   }
+
+  //   try {
+  //     const pairs = optionsStr.split(',');
+  //     for (const pair of pairs) {
+  //       const parts = pair.split(':');
+  //       if (parts.length === 2) {
+  //         const name = parts[0].trim();
+  //         const qty = parseInt(parts[1].trim(), 10);
+          
+  //         // 옵션 이름을 ID로 변환 (재매칭)
+  //         const optionId = optionNameMap.get(name);
+          
+  //         if (optionId && !isNaN(qty) && qty > 0) {
+  //           optionsObj[optionId] = qty;
+  //         } else {
+  //           console.warn(`[옵션 재매칭 실패] 이름: "${name}"의 ID를 찾을 수 없습니다.`);
+  //         }
+  //       }
+  //     }
+  //   } catch (e) {
+  //     console.error(`[옵션 파싱 오류] 문자열: "${optionsStr}"`, e);
+  //   }
+  //   return optionsObj;
+  // }
 
   /**
    * ✅ [수정] 요청 함수: get_setoption (재매칭 로직)
