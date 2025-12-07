@@ -16,12 +16,19 @@ export function CustomerUI() {
   const navigate = useNavigate();
   const { user } = useAuth();
 
+  
+  const handleVoiceOrderClick = () => {
+    // voice_order/index.html을 새 창에서 엽니다.
+    window.open('/voice_order/index.html', '_blank', 'width=800,height=600');
+  };
+
   return (
     <div>
       <h1>고객님 환영합니다.</h1>
       <nav>
         {/* '/neworder' 경로는 OrderAct를 보여줌 */}
         <button onClick={() => navigate('/new_order')}>새 주문하기</button>
+        <button onClick={handleVoiceOrderClick}>음성주문하기</button>
         {/* '/profile' 경로는 Profile을 보여줌 */}
         <button onClick={() => navigate('/my_review')}>내 프로필</button>
       </nav>
