@@ -19,7 +19,7 @@ export function CustomerUI() {
   
   const handleVoiceOrderClick = () => {
     // voice_order/index.html을 새 창에서 엽니다.
-    window.open('/src/components/voice2.html', '_blank', 'width=800,height=600');
+    window.open('/voice.html', '_blank', 'width=800,height=600');
   };
 
   return (
