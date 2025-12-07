@@ -9,6 +9,10 @@ import { AuthProvider } from './pages/DB/CustomerDB';
 import { RequireAuth } from './pages/DB/CustomerDB';
 import { AuthPage } from './pages/UI_main';
 import { MyReviewsPage } from './pages/Customer/UI_Customer';
+
+function App() {
+
+  return (
     <Router>
       <AuthProvider>
         <Routes>
