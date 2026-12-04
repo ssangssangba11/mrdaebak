@@ -1,6 +1,13 @@
 # mrdaebak
 Mr. Daebak's dinner-delivery service software
 
+# 프로젝트 소개
+GUI & 음성인식 기반 주문 서비스 웹 개발 프로젝트
+프로젝트 기간: 2025.09 ~ 2025.12
+스택: React, nodejs, PostgreSQL, Render, Naver clova
+주요 기능: 로그인/회원가입, 고객 주문 - 요리 직원 태스크 처리 - 배달 직원 태스크 처리 - 고객 리뷰
+자세한 내용은 각 doc 파일 참고 부탁드립니다.
+
 # React + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
