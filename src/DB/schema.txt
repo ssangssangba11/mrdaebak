@@ -1,0 +1,151 @@
+-- PostgreSQL을 기준으로 작성되었습니다.
+
+-- 1. menuItems 테이블 생성
+-- 모든 개별 아이템(식자재, 비품 등)을 관리하는 마스터 테이블입니다.
+CREATE TABLE menuItems (
+    -- 'dnn_plate_ht'와 같은 고유 ID
+    item_id VARCHAR(50) PRIMARY KEY,
+    
+    -- '접시(하트, 큐피드)'와 같은 아이템 이름
+    name VARCHAR(100) NOT NULL,
+    
+    -- 세트에 포함될 때의 기본 수량
+    default_quantity INT NOT NULL DEFAULT 1,
+    
+    -- 개당 가격 (단가)
+    price INT NOT NULL DEFAULT 0,
+    
+    -- 현재 재고 수량
+    stock INT NOT NULL DEFAULT 0
+);
+
+-- 2. menuItems 데이터 삽입 (Row)
+INSERT INTO menuItems (item_id, name, default_quantity, price, stock) VALUES
+('dnn_plate_ht', '접시(하트, 큐피드)', 1, 0, 500),
+('dnn_napkin', '냅킨', 1, 0, 500),
+('dnn_coffee_cup', '커피 한 잔', 1, 5000, 500),
+('dnn_coffee_pot', '커피 한 포트', 1, 12000, 500),
+('dnn_wine_glass', '와인 한 잔', 1, 12000, 500),
+('dnn_wine_bottle', '와인 한 병', 1, 50000, 500),
+('dnn_champagne_bottle', '샴페인 한 병', 1, 70000, 500),
+('dnn_salad', '샐러드', 1, 15000, 500),
+('dnn_steak', '스테이크', 1, 45000, 500),
+('dnn_scrambled_eggs', '에그스크램블', 1, 8000, 500),
+('dnn_bacon', '베이컨', 1, 4000, 500),
+('dnn_bread', '빵', 1, 3000, 500),
+('dnn_baguette', '바게트빵', 4, 3000, 500),
+('svc_plastic_plate', '플라스틱 접시', 1, 1000, 500),
+('svc_plastic_cup', '플라스틱 컵', 1, 1000, 500),
+('svc_plastic_tray', '플라스틱 쟁반', 1, 3000, 500),
+('svc_plastic_wine_glass', '플라스틱 잔', 0, 2000, 500),
+('svc_ceramic_plate', '도자기 접시', 1, 7000, 500),
+('svc_ceramic_cup', '도자기 컵', 1, 7000, 500),
+('svc_wood_tray', '나무쟁반', 1, 10000, 500),
+('svc_vase_flowers', '작은 꽃병', 1, 25000, 500),
+('svc_real_wine_glass', '유리잔', 0, 10000, 500),
+('svc_napkin_paper', '종이 냅킨', 1, 50, 500),
+('svc_napkin_cotton', '흰면 냅킨', 1, 500, 500),
+('svc_napkin_linen', '린넨 냅킨', 1, 3000, 500);
+
+
+/**
+ * Supabase 'orders' 테이블 생성
+ * orderId (uuid, PK), orderDate (timestamptz), setop (jsonb), 
+ * isBuyTrue (boolean), orderStatus (text)
+ */
+
+CREATE TABLE orders (
+  -- 1. orderId (PK, 랜덤 ID)
+  -- React에서 생성한 uuid를 PK로 사용합니다.
+  order_id uuid PRIMARY KEY,
+  
+  -- 2. orderDate (created_at)
+  -- React에서 생성한 시간을 사용합니다. (Supabase 기본값도 설정)
+  created_at timestamptz DEFAULT now(),
+  
+  -- 3. setop (menu, deliveryInfo)
+  -- setop 객체 전체를 JSONB 타입으로 저장합니다. (검색에 용이)
+  setop_data jsonb NOT NULL,
+  
+  -- 4. isBuyTrue (결제 성공 여부)
+  payment_success boolean DEFAULT false,
+  
+  -- 5. orderStatus (주문 상태)
+  -- 'pending', 'confirmed', 'shipping', 'delivered', 'cancelled' 등
+  order_status text NOT NULL DEFAULT 'pending'
+);
+
+-- (중요) Supabase의 RLS(행 수준 보안) 활성화
+-- 이 테이블은 민감한 주문 정보가 있으므로 RLS를 반드시 활성화합니다.
+ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+
+-- (정책 예시) 인증된 사용자만 자신의 주문을 생성(insert)할 수 있습니다.
+-- (Supabase Auth 스키마의 auth.uid() 함수를 사용합니다.)
+-- CREATE POLICY "Allow insert for authenticated users"
+--   ON orders
+--   FOR INSERT
+--   TO authenticated
+--   WITH CHECK (auth.uid() = (setop_data->'deliveryInfo'->>'userId')::uuid); -- (setop에 userId가 있다고 가정)
+
+-- (정책 예시) 인증된 사용자만 자신의 주문을 볼(select) 수 있습니다.
+-- CREATE POLICY "Allow select for owner"
+--   ON orders
+--   FOR SELECT
+--   TO authenticated
+--   USING (auth.uid() = (setop_data->'deliveryInfo'->>'userId')::uuid);
+
+-- (참고) 우선 RLS만 활성화하고, 정책(Policy)은 앱의 인증 구조에 맞게 설정해야 합니다.
+
+
+ALTER TABLE public.orders
+ADD COLUMN got_order BOOLEAN NOT NULL DEFAULT false;
+
+-- 이 함수는 (item_id, quantity) 쌍의 JSON 배열을 받아,
+-- menuitems 테이블의 재고(stock)를 업데이트합니다.
+
+-- CREATE OR REPLACE FUNCTION decrement_menu_items(items_to_decrement jsonb)
+-- RETURNS void
+-- LANGUAGE plpgsql
+-- AS $$
+-- DECLARE
+--     item_record jsonb;
+-- BEGIN
+--     -- JSONB 배열의 각 객체를 순회합니다.
+--     FOR item_record IN SELECT * FROM jsonb_array_elements(items_to_decrement)
+--     LOOP
+--         -- 'item_id'를 기준으로 'stock'을 'quantity'만큼 차감합니다.
+--         UPDATE public.menuitems
+--         SET stock = stock - (item_record->>'quantity')::INT
+--         WHERE item_id = (item_record->>'item_id')::TEXT;
+--     END LOOP;
+-- END;
+-- $$;
+
+-- 이 SQL을 Supabase SQL Editor에서 실행하세요.
+-- (참고: 'menuitems' 테이블과 'stock' 컬럼이 존재해야 합니다.)
+
+CREATE OR REPLACE FUNCTION decrement_stock_items(items_to_decrement jsonb)
+RETURNS text
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    item_name text;
+    quantity_to_decrement int;
+BEGIN
+    -- jsonb_each_text를 사용하여 JSON 객체를 (key, value) 쌍으로 순회합니다.
+    -- key는 아이템 이름(예: '커피 한 잔'), value는 차감할 수량(예: '1')입니다.
+    FOR item_name, quantity_to_decrement IN 
+        SELECT key, (value::text)::int FROM jsonb_each(items_to_decrement)
+    LOOP
+        -- 'menuitems' 테이블에서 'name'이 일치하는 아이템의 'stock'을 차감합니다.
+        UPDATE public.menuitems
+        SET stock = stock - quantity_to_decrement
+        WHERE name = item_name;
+    END LOOP;
+    
+    RETURN 'Stock deduction successful';
+END;
+$$;
+
+ALTER TABLE "Users" 
+ADD COLUMN credit_card text CHECK (credit_card ~ '^[0-9]{16}$');
